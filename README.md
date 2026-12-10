@@ -1,1 +1,225 @@
-# Mural
+# Mural — espaço visual de ideias
+
+Aplicação web inspirada no Milanote para organizar ideias em quadros visuais. Foi construída com **React + TypeScript + Vite**, tema escuro em grafite, barra lateral de navegação, quadros em mosaico e um canvas livre com cartões de nota, lista, título, link, imagem, bloco de cor e quadro aninhado.
+
+## Como executar
+
+Requisitos: Node.js 20+ e npm.
+
+```bash
+npm install
+npm run dev
+```
+
+Abra o endereço exibido pelo Vite (por padrão `http://localhost:5173`).
+
+Outros comandos:
+
+```bash
+npm run typecheck   # verifica os tipos TypeScript
+npm test            # executa os testes do Vitest
+npm run build       # gera a versão de produção em dist/
+npm run preview     # serve a versão de produção localmente
+npm run electron    # abre a versão desktop (Electron)
+npm run electron:build            # gera o .exe portátil em release/
+npm run electron:build:installer  # gera um instalador .exe em release/
+```
+
+Os dados são salvos automaticamente no `localStorage` do navegador. Para voltar ao conteúdo de demonstração, use **Reiniciar dados locais** na barra lateral.
+
+### Primeira execução
+
+Na primeira vez que o app abre, ele mostra uma tela de boas-vindas com duas opções:
+
+- **Começar do zero** — um espaço limpo, sem quadros de exemplo.
+- **Explorar uma demonstração** — quadros prontos para conhecer os recursos.
+
+A escolha fica salva e não aparece novamente nas próximas aberturas. No canto superior direito, o avatar abre o **menu do perfil**, onde é possível adicionar uma foto e definir um nome de exibição local.
+
+## Versão desktop (Windows)
+
+O app também pode rodar como um executável Windows usando **Electron**.
+
+```bash
+npm install
+npm run electron:build
+```
+
+O arquivo gerado fica em:
+
+```text
+release/Mural-1.0.0.exe
+```
+
+Esse é um **executável portátil**: basta dar dois cliques, sem instalar. Ele pode ser copiado para outra pasta, pendrive ou Área de Trabalho. Na primeira execução, o Windows pode exibir o aviso do SmartScreen por não haver assinatura digital — use **Mais informações → Executar assim mesmo**.
+
+Para gerar um instalador tradicional (com atalho no menu Iniciar e opção de desinstalar):
+
+```bash
+npm run electron:build:installer
+```
+
+O instalador fica em `release/Mural-Setup-1.0.0.exe`.
+
+Observações:
+
+- O executável tem cerca de 108 MB porque inclui o Chromium do Electron.
+- Na versão desktop, os dados ficam em `%APPDATA%\Mural`, separados do navegador.
+- A versão desktop usa um protocolo interno estável (`mural://app`), então os dados continuam salvos mesmo com o executável portátil sendo extraído para uma pasta temporária diferente a cada execução.
+- Para testar a versão desktop sem gerar o executável, use `npm run electron`.
+
+
+## Funcionalidades
+
+### Organização
+- Espaços de trabalho com troca rápida e criação de novos espaços.
+- Pastas por espaço de trabalho, com criação inline, renomeação e exclusão pelo menu da pasta. Ao excluir, os quadros dentro dela vão para a raiz, com opção de **Desfazer**.
+- Barra lateral personalizável: arraste quadros e pastas para reordenar, mova quadros para dentro ou para fora de pastas e use a área **Mover para a raiz** durante o arraste.
+- Menu **⋯** em cada quadro da barra lateral para abrir, favoritar, renomear, duplicar, exportar em JSON ou excluir.
+- Quadros com capa gerada a partir dos cartões ou com foto/GIF personalizado, descrição e cor de destaque.
+- Favoritos, ordenação por atualização/nome/criação e visualização em grade ou lista.
+- Criação, renomeação, duplicação, exportação em JSON e exclusão de quadros (com confirmação).
+
+### Quadro e cartões
+- Canvas livre com arraste, redimensionamento, pan e zoom (inclusive `Ctrl`/`⌘` + scroll).
+- Cartões:
+  - **Nota:** título e texto com edição inline. O corpo aceita **negrito** e *itálico*.
+  - **Lista:** adicionar, concluir, editar, remover e reordenar itens (por arraste ou botões).
+  - **Título:** tipografia editorial para seções do quadro, com **negrito** e *itálico*.
+  - **Link:** validação de endereço e atalho para abrir em nova aba.
+  - **Imagem:** upload local, arrastar e soltar, substituição e tratamento de falha de carregamento. PNG/WEBP com transparência mantêm o fundo transparente no quadro, sem fundo branco.
+  - **Cor:** bloco de cor com seletor nativo, paleta de sugestões e nome opcional.
+  - **Quadro aninhado:** abre outro quadro e mostra a capa (foto/GIF ou prévia gerada) com o nome abaixo. Ao excluir o cartão, o quadro também sai da barra lateral (com **Desfazer**), a menos que outro cartão ainda o referencie.
+- Duplicação e exclusão de cartões, com possibilidade de desfazer a exclusão pela notificação.
+- Posicionamento automático de novos cartões para evitar sobreposição.
+- Modo de visualização em tela cheia.
+- Exportação de quadro em JSON e cópia do link direto.
+
+### Busca e utilidades
+- Busca global (`Ctrl`/`⌘ + K`) em títulos, descrições, notas, listas, links, imagens e cores.
+- Atalhos de teclado para navegação, criação, seleção, movimentação, redimensionamento e duplicação.
+- Notificações discretas para salvar, erros, uploads e ações destrutivas.
+- Estados vazios orientados para a próxima ação.
+- Recuperação de dados corrompidos: o app mostra um aviso e carrega a demonstração em vez de quebrar.
+- Tratamento de cota do `localStorage` com mensagem clara.
+
+### Acessibilidade
+- Estrutura semântica com marcos, cabeçalhos e região de navegação.
+- Skip link para o conteúdo principal.
+- Todos os botões de ícone possuem `aria-label`; controles de estado usam `aria-pressed`/`aria-checked`.
+- Navegação por teclado no canvas, listas, menus e diálogos.
+- Diálogos com foco inicial, ciclo de foco e fechamento por `Esc`.
+- Foco visível, contraste alto e respeito a `prefers-reduced-motion`.
+- Inputs de imagem possuem alternativa textual e mensagens de erro anunciadas.
+
+## Atalhos principais
+
+| Atalho | Ação |
+| --- | --- |
+| `Ctrl`/`⌘ + K` | Abrir busca |
+| `Ctrl`/`⌘ + B` | Alternar barra lateral |
+| `N` | Nova nota no quadro |
+| `L` | Nova lista |
+| `T` | Novo título |
+| `K` | Novo link |
+| `I` | Adicionar imagem |
+| `B` | Criar quadro aninhado |
+| `C` | Novo bloco de cor |
+| `F` | Modo de visualização |
+| Setas | Mover o cartão selecionado |
+| `Shift` + setas | Mover em passos maiores |
+| `Alt` + setas | Redimensionar o cartão |
+| `Ctrl`/`⌘ + D` | Duplicar o cartão selecionado |
+| `Ctrl`/`⌘ + B` | Negrito no texto em edição |
+| `Ctrl`/`⌘ + I` | Itálico no texto em edição |
+| `Delete`/`Backspace` | Excluir o cartão selecionado |
+| `Enter` | Abrir quadro/link selecionado |
+| `?` | Abrir a lista de atalhos |
+| `Esc` | Fechar diálogo ou limpar seleção |
+
+## Arquitetura
+
+```text
+electron/        # Processo principal do Electron e protocolo local mural://
+src/
+├── components/
+│   ├── board/      # Canvas, cartões, cabeçalho e diálogo de configurações do quadro
+│   ├── home/       # Início, mosaico, miniaturas e diálogos de criações
+│   ├── layout/     # Sidebar, TopBar, busca e atalhos
+│   ├── ui/         # Button, Modal, Menu, EmptyState etc.
+│   └── icons.tsx   # Ícones SVG e mapa de ícones por tipo de cartão
+├── data/
+│   ├── seed.ts         # Dados de demonstração
+│   ├── repository.ts   # Interface BoardRepository + localStorage/memória
+│   ├── boardFactory.ts # Criação e duplicação de quadros
+│   └── cardFactory.ts  # Criação e clonagem de cartões
+├── hooks/          # Hash routing, media query e upload de capa
+├── state/          # Reducer, provider com autosave e notificações
+├── styles/         # Tokens, UI, layout, views e canvas
+├── utils/          # Imagem, clipboard, layout, datas, texto e rotas
+├── App.tsx
+├── main.tsx
+└── types.ts
+```
+
+### Camada de dados
+
+`BoardRepository` define `load()`, `save()` e `reset()` assíncronos. A implementação atual é `LocalStorageRepository`; `MemoryRepository` existe para testes e como fallback. Para usar uma API futura, basta implementar a mesma interface e injetar o repositório em `AppProvider` — o restante da aplicação não depende do `localStorage`.
+
+O estado é centralizado em um reducer tipado. O `AppProvider` carrega os dados, faz autosave com debounce de 650 ms e expõe status de salvamento, erro e tentativa novamente.
+
+### Por que não usar uma biblioteca de drag-and-drop?
+
+O canvas e as listas têm necessidades diferentes:
+
+- No canvas, foi usado **Pointer Events** nativo. Ele permite calcular a posição em coordenadas do quadro considerando o zoom, capturar o ponteiro, cancelar interações e atualizar o reducer apenas ao soltar — sem dependências extras.
+- Nas listas e na barra lateral, foi usado o **HTML5 Drag and Drop** nativo, adequado para reordenar itens simples com `dataTransfer`.
+
+Evitar uma biblioteca reduz o bundle e o número de abstrações em um domínio em que os eventos são poucos e bem definidos. O README documenta essa escolha; se o projeto crescer para múltiplos tipos de arraste complexos, `dnd-kit` seria uma evolução natural.
+
+## Testes
+
+Os testes automatizados cobrem lógica de domínio, não a interface:
+
+- reordenação, conclusão e remoção de itens de lista;
+- reordenação de quadros e pastas na barra lateral, incluindo mover para dentro/fora de pastas;
+- remoção de referências a quadros aninhados excluídos;
+- proteção da identidade do quadro ao aplicar patches;
+- criação e duplicação de quadros/cartões com novos IDs, incluindo capa e blocos de cor;
+- remoção em cascata de quadros aninhados sem apagar quadros ainda referenciados;
+- posicionamento livre de cartões;
+- parsing e serialização de rotas;
+- integridade dos dados de demonstração e do espaço vazio.
+
+```bash
+npm test
+```
+
+### Verificação manual sugerida
+
+1. Crie um quadro, renomeie-o, altere a cor e recarregue a página.
+2. Adicione uma nota, edite o texto, arraste-a, redimensione-a e recarregue.
+3. Crie uma lista, adicione itens, conclua um item, reordene por arraste e pelos botões.
+4. Envie uma imagem PNG/JPG, substitua-a e tente um arquivo `.txt` para ver o erro.
+5. Crie um quadro aninhado, adicione uma foto/GIF como capa pelo cartão e abra-o; exclua o quadro pai/aninhado para validar referências.
+6. Adicione um bloco de cor, troque a cor pelo seletor e pela paleta, dê um nome e recarregue.
+7. Pesquise por um cartão em `Ctrl`/`⌘ + K` e abra o resultado.
+8. Teste favoritos, ordenação, grade/lista e sidebar recolhida.
+9. Use `Tab` para percorrer a interface e confirme foco visível; abra diálogos e teste `Esc` e ciclo de foco.
+10. Exclua um cartão e use **Desfazer** na notificação.
+11. Abra o avatar no canto superior direito, adicione uma foto de perfil, edite o nome e confirme que ambos persistem.
+12. Use **Reiniciar dados locais** para restaurar a demonstração ou esvaziar o espaço.
+
+## Limitações conhecidas
+
+- Persistência local por navegador; não há sincronização entre dispositivos nem autenticação.
+- Sem importação de JSON (a exportação já existe) e sem edição colaborativa.
+- Imagens são reduzidas para caber no `localStorage`; GIFs animados têm limite menor.
+- Texto é simples, sem rich text ou markdown.
+- O modo de apresentação depende de `requestFullscreen`, que pode ser bloqueado pelo navegador; nesse caso o canvas expande mesmo assim.
+- A interface está em português do Brasil, sem seletor de idioma.
+
+## Créditos
+
+- Tipografia local: Inter, Tiempos e Roboto Mono (arquivos em `public/fonts`).
+- O snapshot original usado como referência visual foi preservado em `reference/`.

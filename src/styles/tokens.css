@@ -1,0 +1,315 @@
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/font-InterVariable.woff2') format('woff2'),
+    url('/fonts/font-InterVariable.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/font-InterVariable-Italic.woff2') format('woff2'),
+    url('/fonts/font-InterVariable-Italic.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Tiempos';
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/font-tiempos-text-medium.woff2') format('woff2'),
+    url('/fonts/font-tiempos-text-medium.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Tiempos';
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/font-tiempos-text-semibold.woff2') format('woff2'),
+    url('/fonts/font-tiempos-text-semibold.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Roboto Mono';
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/font-Roboto-Mono-Regular.woff2') format('woff2'),
+    url('/fonts/font-Roboto-Mono-Regular.woff') format('woff'),
+    url('/fonts/font-Roboto-Mono-Regular.ttf') format('truetype');
+}
+
+:root {
+  color-scheme: dark;
+
+  --font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Tiempos', 'Iowan Old Style', Georgia, serif;
+  --font-mono: 'Roboto Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  --bg-app: #12161c;
+  --bg-sidebar: #171b22;
+  --bg-topbar: #151b25;
+  --bg-header: #181f2a;
+  --bg-canvas: #1e1f21;
+  --bg-surface: #1b2027;
+  --bg-elevated: #232932;
+  --bg-input: #1d232b;
+  --bg-card: #2b2d30;
+  --bg-card-hover: #313337;
+  --bg-rail: #191d24;
+
+  --text-primary: #eceef1;
+  --text-secondary: #b3b9c3;
+  --text-tertiary: #8c94a1;
+  --text-faint: #6f7784;
+
+  --line: #333941;
+  --line-soft: #282e36;
+  --line-strong: #464d57;
+
+  --accent: #8ba4f7;
+  --accent-strong: #6d8ce8;
+  --accent-soft: rgba(139, 164, 247, 0.14);
+  --accent-contrast: #111725;
+
+  --success: #7fd5a3;
+  --success-soft: rgba(127, 213, 163, 0.14);
+  --danger: #f0929e;
+  --danger-strong: #d95f70;
+  --danger-soft: rgba(240, 146, 158, 0.13);
+  --warning: #e8c77a;
+  --warning-soft: rgba(232, 199, 122, 0.14);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 24px 70px rgba(0, 0, 0, 0.55);
+
+  --radius-xs: 5px;
+  --radius-sm: 7px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+
+  --sidebar-width: 268px;
+  --rail-width: 76px;
+  --topbar-height: 52px;
+  --board-header-height: 56px;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow: hidden;
+}
+
+body.is-modal-open {
+  overflow: hidden;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+::selection {
+  background: rgba(139, 164, 247, 0.35);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #3a414b;
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #4a525e;
+  background-clip: padding-box;
+  border: 3px solid transparent;
+}
+
+.sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: absolute;
+  top: -60px;
+  left: 12px;
+  z-index: 300000;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 600;
+  transition: top 0.18s var(--ease);
+}
+
+.skip-link:focus {
+  top: 12px;
+  text-decoration: none;
+}
+
+.app-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  height: 100dvh;
+  background: radial-gradient(circle at 50% 40%, #202938, #12161c 60%);
+  color: var(--text-tertiary);
+}
+
+.app-loading__mark {
+  position: relative;
+  width: 54px;
+  height: 54px;
+}
+
+.app-loading__mark span {
+  position: absolute;
+  border-radius: 8px;
+  animation: loading-pulse 1.4s var(--ease) infinite alternate;
+}
+
+.app-loading__mark span:first-child {
+  left: 0;
+  top: 0;
+  width: 32px;
+  height: 36px;
+  background: #8b93a7;
+}
+
+.app-loading__mark span:last-child {
+  right: 0;
+  bottom: 0;
+  width: 28px;
+  height: 34px;
+  background: var(--accent);
+  animation-delay: 0.25s;
+}
+
+@keyframes loading-pulse {
+  from {
+    opacity: 0.5;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

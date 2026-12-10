@@ -1,0 +1,16 @@
+# Dependencies and build outputs
+node_modules/
+dist/
+release/
+*.tsbuildinfo
+
+# Local environment and tooling
+.env
+.env.*
+*.local
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Third-party reference mirror (Milanote assets)
+reference/
