@@ -1,6 +1,6 @@
 import { useImperativeHandle, useRef, type RefObject } from 'react';
 import { useApp } from '../../../state/store';
-import type { NoteCard as NoteCardType } from '../../../types';
+import type { CardFont, NoteCard as NoteCardType } from '../../../types';
 import { RichText, type RichTextFormatState, type RichTextHandle } from '../RichText';
 
 interface NoteCardProps {
@@ -26,6 +26,8 @@ export function NoteCard({ card, boardId, formatRef, onFormatChange }: NoteCardP
       toggleBold: () => (activeField.current === 'title' ? titleRef : bodyRef).current?.toggleBold(),
       toggleItalic: () =>
         (activeField.current === 'title' ? titleRef : bodyRef).current?.toggleItalic(),
+      setFont: (font: CardFont) =>
+        (activeField.current === 'title' ? titleRef : bodyRef).current?.setFont(font),
       focus: () => bodyRef.current?.focus(),
     }),
     [],

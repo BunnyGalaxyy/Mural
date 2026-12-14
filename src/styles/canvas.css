@@ -414,6 +414,43 @@
   font-style: italic;
 }
 
+/* Inline typefaces picked from the card toolbar. */
+.rich-text__field [data-font='default'] {
+  font-family: var(--card-default-font, var(--font-ui));
+}
+
+.rich-text__field [data-font='agrave'] {
+  font-family: var(--font-agrave);
+}
+
+.rich-text__field [data-font='latent'] {
+  font-family: var(--font-latent);
+}
+
+.rich-text__field [data-font='pixel-arcade'] {
+  font-family: var(--font-pixel-arcade);
+}
+
+.rich-text__field [data-font='pixel-cute-mono'] {
+  font-family: var(--font-pixel-cute-mono);
+}
+
+.rich-text__field [data-font='pixel-cute-prop'] {
+  font-family: var(--font-pixel-cute-prop);
+}
+
+.rich-text__field [data-font='pixel-petty-5h'] {
+  font-family: var(--font-pixel-petty-5h);
+}
+
+.rich-text__field [data-font='pixel-petty-5x5'] {
+  font-family: var(--font-pixel-petty-5x5);
+}
+
+.rich-text__field [data-font='pixel-thick'] {
+  font-family: var(--font-pixel-thick);
+}
+
 .card-toolbar__btn--format {
   font-family: var(--font-ui);
 }
@@ -441,10 +478,12 @@
 /* ---------- Per-card typefaces ---------- */
 .canvas-card--note {
   --card-font: var(--font-ui);
+  --card-default-font: var(--font-ui);
 }
 
 .canvas-card--heading {
   --card-font: var(--font-display);
+  --card-default-font: var(--font-display);
 }
 
 .canvas-card[data-card-font='agrave'] {

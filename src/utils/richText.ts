@@ -1,6 +1,9 @@
+import { CARD_FONT_IDS } from '../types';
+
 const ALLOWED_TAGS = new Set(['B', 'STRONG', 'I', 'EM', 'BR', 'DIV', 'P']);
 const BLOCK_TAGS = new Set(['DIV', 'P']);
 const DROP_TAGS = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'TEMPLATE', 'NOSCRIPT']);
+const CARD_FONT_SET = new Set<string>(CARD_FONT_IDS);
 
 export function escapeHtml(value: string): string {
   return value
@@ -24,6 +27,10 @@ function serializeNode(node: Node): string {
   const children = Array.from(element.childNodes).map(serializeNode).join('');
 
   if (element.tagName === 'BR') return '<br>';
+  if (element.tagName === 'SPAN') {
+    const font = element.getAttribute('data-font');
+    return font && CARD_FONT_SET.has(font) ? `<span data-font="${font}">${children}</span>` : children;
+  }
   if (!ALLOWED_TAGS.has(element.tagName)) return children;
 
   const tag = element.tagName.toLowerCase();
@@ -31,9 +38,9 @@ function serializeNode(node: Node): string {
 }
 
 /**
- * Keeps only the inline formatting the app supports (bold and italic) plus
- * line breaks. Everything else is unwrapped so pasted content cannot inject
- * scripts, styles or event handlers into a card.
+ * Keeps only the inline formatting the app supports (bold, italic and a known
+ * card font) plus line breaks. Everything else is unwrapped so pasted content
+ * cannot inject scripts, styles or event handlers into a card.
  */
 export function sanitizeRichText(html: string): string {
   if (!html) return '';

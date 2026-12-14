@@ -1,17 +1,20 @@
 export type BoardSort = 'updated' | 'name' | 'created';
 export type BoardViewMode = 'grid' | 'list';
 
-/** Optional typefaces available per note/heading card. */
-export type CardFont =
-  | 'default'
-  | 'agrave'
-  | 'latent'
-  | 'pixel-arcade'
-  | 'pixel-cute-mono'
-  | 'pixel-cute-prop'
-  | 'pixel-petty-5h'
-  | 'pixel-petty-5x5'
-  | 'pixel-thick';
+/** Optional typefaces available inside note/heading rich text. */
+export const CARD_FONT_IDS = [
+  'default',
+  'agrave',
+  'latent',
+  'pixel-arcade',
+  'pixel-cute-mono',
+  'pixel-cute-prop',
+  'pixel-petty-5h',
+  'pixel-petty-5x5',
+  'pixel-thick',
+] as const;
+
+export type CardFont = (typeof CARD_FONT_IDS)[number];
 
 export interface Workspace {
   id: string;

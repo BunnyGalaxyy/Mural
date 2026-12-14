@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
-import type { Card, CardFont } from '../../types';
+import type { Card } from '../../types';
 import { cardLabel } from '../../data/cardFactory';
 import { CARD_FONTS } from '../../data/cardFonts';
 import { Icon } from '../icons';
@@ -26,7 +26,6 @@ interface CanvasCardProps {
   onDelete: () => void;
   onUploadImage: (cardId: string) => void;
   onToggleRounded: () => void;
-  onSetFont: (font: CardFont) => void;
   onDropImage: (file: File, cardId: string) => void;
   onOpenBoard: (boardId: string) => void;
   onUploadBoardCover: (boardId: string) => void;
@@ -48,7 +47,6 @@ export function CanvasCard({
   onDelete,
   onUploadImage,
   onToggleRounded,
-  onSetFont,
   onDropImage,
   onOpenBoard,
   onUploadBoardCover,
@@ -56,12 +54,17 @@ export function CanvasCard({
 }: CanvasCardProps) {
   const ref = useRef<HTMLDivElement>(null);
   const formatRef = useRef<RichTextHandle>(null);
-  const [format, setFormat] = useState<RichTextFormatState>({ bold: false, italic: false });
+  const [format, setFormat] = useState<RichTextFormatState>({
+    bold: false,
+    italic: false,
+    font: 'default',
+  });
   const canFormat = card.type === 'note' || card.type === 'heading';
   const rounded = card.type === 'image' ? card.rounded !== false : true;
-  const cardFont =
-    card.type === 'note' || card.type === 'heading' ? (card.font ?? 'default') : undefined;
-  const fontLabel = CARD_FONTS.find((option) => option.id === cardFont)?.label ?? 'Padrão';
+  // Legacy per-card font, kept as the base for data created by the previous build.
+  const legacyFont =
+    card.type === 'note' || card.type === 'heading' ? card.font : undefined;
+  const fontLabel = CARD_FONTS.find((option) => option.id === format.font)?.label ?? 'Padrão';
 
   useEffect(() => {
     const element = ref.current;
@@ -111,7 +114,7 @@ export function CanvasCard({
       aria-label={label}
       tabIndex={0}
       data-card-id={card.id}
-      data-card-font={cardFont}
+      data-card-font={legacyFont}
       onFocus={() => onSelect()}
       onPointerDown={(event) => {
         onSelect();
@@ -168,10 +171,10 @@ export function CanvasCard({
               items={CARD_FONTS.map((option) => ({
                 label: option.label,
                 previewFont: option.previewFamily,
-                checked: option.id === cardFont,
-                onSelect: () => onSetFont(option.id),
+                checked: option.id === format.font,
+                onSelect: () => formatRef.current?.setFont(option.id),
               }))}
-              triggerLabel={`Fonte do cartão: ${fontLabel}`}
+              triggerLabel={`Fonte do texto: ${fontLabel}`}
               icon="font"
               align="start"
               className="card-toolbar__menu"

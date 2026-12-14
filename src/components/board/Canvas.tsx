@@ -8,7 +8,7 @@ import {
   type DragEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import type { Board, Card, CardFont, CardType } from '../../types';
+import type { Board, Card, CardType } from '../../types';
 import { useApp } from '../../state/store';
 import { Icon } from '../icons';
 import { IconButton } from '../ui/IconButton';
@@ -120,19 +120,6 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
         boardId: board.id,
         cardId: card.id,
         patch: { rounded: card.rounded === false },
-      });
-    },
-    [board.id, dispatch],
-  );
-
-  const setCardFont = useCallback(
-    (card: Card, font: CardFont) => {
-      if (card.type !== 'note' && card.type !== 'heading') return;
-      dispatch({
-        type: 'card/update',
-        boardId: board.id,
-        cardId: card.id,
-        patch: { font },
       });
     },
     [board.id, dispatch],
@@ -467,7 +454,6 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
                   onDelete={() => onDeleteCard(card)}
                   onUploadImage={onUploadImage}
                   onToggleRounded={() => toggleRoundedCorners(card)}
-                  onSetFont={(font) => setCardFont(card, font)}
                   onDropImage={onDropFileOnCard}
                   onOpenBoard={onOpenBoard}
                   onUploadBoardCover={onUploadBoardCover}

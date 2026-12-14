@@ -14,16 +14,43 @@ import {
   richTextToPlainText,
   sanitizeRichText,
 } from '../../utils/richText';
+import type { CardFont } from '../../types';
+import { cardFontFromFamily } from '../../data/cardFonts';
 
 export interface RichTextHandle {
   toggleBold: () => void;
   toggleItalic: () => void;
+  /** Applies a typeface to the current selection, or to the whole field. */
+  setFont: (font: CardFont) => void;
   focus: () => void;
 }
 
 export interface RichTextFormatState {
   bold: boolean;
   italic: boolean;
+  font: CardFont;
+}
+
+function selectionRangeWithin(field: HTMLElement): Range | null {
+  const selection = window.getSelection();
+  if (!selection || selection.rangeCount === 0) return null;
+  const range = selection.getRangeAt(0);
+  return field.contains(range.commonAncestorContainer) ? range : null;
+}
+
+/** Finds the element that actually styles the first character in a range. */
+function fontElementAtRangeStart(range: Range): HTMLElement | null {
+  let node: Node | null = range.startContainer;
+  if (node.nodeType === Node.ELEMENT_NODE) {
+    const container = node as HTMLElement;
+    const child = container.childNodes[Math.min(range.startOffset, container.childNodes.length - 1)];
+    if (child && range.startOffset < container.childNodes.length) node = child;
+    while (node && node.nodeType === Node.ELEMENT_NODE && node.firstChild) {
+      node = node.firstChild;
+    }
+  }
+  if (!node) return null;
+  return node.nodeType === Node.TEXT_NODE ? node.parentElement : (node as HTMLElement);
 }
 
 interface RichTextProps {
@@ -57,6 +84,10 @@ export const RichText = forwardRef<RichTextHandle, RichTextProps>(function RichT
   ref,
 ) {
   const fieldRef = useRef<HTMLDivElement>(null);
+  // Keeps the last valid range so toolbar menus can apply formatting after
+  // focus moves to their portal.
+  const savedRangeRef = useRef<Range | null>(null);
+  const lastFontRef = useRef<CardFont>('default');
 
   // Only touch the DOM when the field is not being edited, otherwise the caret
   // would jump to the start on every keystroke.
@@ -75,15 +106,35 @@ export const RichText = forwardRef<RichTextHandle, RichTextProps>(function RichT
     onChange(clean, richTextToPlainText(clean));
   }, [onChange]);
 
-  const reportFormat = useCallback(() => {
+  const rememberSelection = useCallback(() => {
     const field = fieldRef.current;
-    if (!field || !onFormatChange) return;
-    const focused = document.activeElement === field;
-    onFormatChange({
-      bold: focused && document.queryCommandState('bold'),
-      italic: focused && document.queryCommandState('italic'),
-    });
-  }, [onFormatChange]);
+    if (!field) return;
+    const range = selectionRangeWithin(field);
+    if (range) savedRangeRef.current = range.cloneRange();
+  }, []);
+
+  const reportFormat = useCallback(
+    (fontOverride?: CardFont) => {
+      const field = fieldRef.current;
+      if (!field || !onFormatChange) return;
+      const focused = document.activeElement === field;
+      const range = focused ? selectionRangeWithin(field) : null;
+      if (fontOverride) {
+        lastFontRef.current = fontOverride;
+      } else if (range) {
+        const element = fontElementAtRangeStart(range);
+        if (element) {
+          lastFontRef.current = cardFontFromFamily(getComputedStyle(element).fontFamily);
+        }
+      }
+      onFormatChange({
+        bold: focused && document.queryCommandState('bold'),
+        italic: focused && document.queryCommandState('italic'),
+        font: lastFontRef.current,
+      });
+    },
+    [onFormatChange],
+  );
 
   useEffect(() => {
     const onSelectionChange = () => {
@@ -91,10 +142,11 @@ export const RichText = forwardRef<RichTextHandle, RichTextProps>(function RichT
       const selection = window.getSelection();
       if (!field || !selection?.anchorNode || !field.contains(selection.anchorNode)) return;
       reportFormat();
+      rememberSelection();
     };
     document.addEventListener('selectionchange', onSelectionChange);
     return () => document.removeEventListener('selectionchange', onSelectionChange);
-  }, [reportFormat]);
+  }, [rememberSelection, reportFormat]);
 
   const apply = useCallback(
     (command: 'bold' | 'italic') => {
@@ -110,14 +162,106 @@ export const RichText = forwardRef<RichTextHandle, RichTextProps>(function RichT
     [emit, reportFormat],
   );
 
+  const applyFontSelection = useCallback(
+    (font: CardFont) => {
+      const field = fieldRef.current;
+      if (!field) return;
+
+      const live = selectionRangeWithin(field);
+      let range: Range | null = live ? live.cloneRange() : null;
+      if (!range) {
+        const saved = savedRangeRef.current;
+        if (saved && field.contains(saved.commonAncestorContainer)) range = saved.cloneRange();
+      }
+      if (!range) {
+        range = document.createRange();
+        range.selectNodeContents(field);
+      } else if (range.collapsed) {
+        // Clicking the field without selecting text formats the whole field.
+        range.selectNodeContents(field);
+      }
+
+      field.focus({ preventScroll: true });
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+
+      const fragment = range.extractContents();
+      // Drop previous font wrappers inside the selected slice; partial wrappers
+      // outside it stay untouched because extractContents splits them.
+      fragment.querySelectorAll('span[data-font]').forEach((node) => {
+        const span = node as HTMLElement;
+        const parent = span.parentNode;
+        if (!parent) return;
+        while (span.firstChild) parent.insertBefore(span.firstChild, span);
+        parent.removeChild(span);
+      });
+
+      const walker = document.createTreeWalker(fragment, NodeFilter.SHOW_TEXT);
+      const textNodes: Text[] = [];
+      while (walker.nextNode()) {
+        const node = walker.currentNode as Text;
+        if (node.nodeValue) textNodes.push(node);
+      }
+      const createdSpans: HTMLElement[] = [];
+      for (const node of textNodes) {
+        const span = document.createElement('span');
+        span.dataset.font = font;
+        node.parentNode?.insertBefore(span, node);
+        span.appendChild(node);
+        createdSpans.push(span);
+      }
+
+      const first = fragment.firstChild;
+      const last = fragment.lastChild;
+      range.insertNode(fragment);
+      // When the whole content of an older font wrapper was replaced, drop the
+      // now-redundant wrapper so toggling fonts does not build nested spans.
+      for (const span of createdSpans) {
+        let parent = span.parentElement;
+        while (
+          parent &&
+          parent !== field &&
+          parent.tagName === 'SPAN' &&
+          parent.hasAttribute('data-font')
+        ) {
+          const hasOtherContent = Array.from(parent.childNodes).some(
+            (node) =>
+              node !== span &&
+              !(node.nodeType === Node.TEXT_NODE && !node.nodeValue) &&
+              node.nodeType !== Node.COMMENT_NODE,
+          );
+          if (hasOtherContent) break;
+          const grandparent = parent.parentNode;
+          if (!grandparent) break;
+          grandparent.replaceChild(span, parent);
+          parent = span.parentElement;
+        }
+      }
+      if (first && last) {
+        const nextRange = document.createRange();
+        nextRange.setStartBefore(first);
+        nextRange.setEndAfter(last);
+        selection?.removeAllRanges();
+        selection?.addRange(nextRange);
+        savedRangeRef.current = nextRange.cloneRange();
+      }
+
+      emit();
+      reportFormat(font);
+    },
+    [emit, reportFormat],
+  );
+
   useImperativeHandle(
     ref,
     () => ({
       toggleBold: () => apply('bold'),
       toggleItalic: () => apply('italic'),
+      setFont: (font) => applyFontSelection(font),
       focus: () => fieldRef.current?.focus(),
     }),
-    [apply],
+    [apply, applyFontSelection],
   );
 
   const handleInput = () => {
@@ -129,6 +273,7 @@ export const RichText = forwardRef<RichTextHandle, RichTextProps>(function RichT
     }
     emit();
     reportFormat();
+    rememberSelection();
   };
 
   const handlePaste = (event: ClipboardEvent<HTMLDivElement>) => {
@@ -169,7 +314,7 @@ export const RichText = forwardRef<RichTextHandle, RichTextProps>(function RichT
       if (field.innerHTML !== clean) field.innerHTML = clean;
     }
     emit();
-    onFormatChange?.({ bold: false, italic: false });
+    onFormatChange?.({ bold: false, italic: false, font: lastFontRef.current });
   };
 
   return (
@@ -190,9 +335,17 @@ export const RichText = forwardRef<RichTextHandle, RichTextProps>(function RichT
         onFocus={() => {
           onFocus?.();
           reportFormat();
+          rememberSelection();
         }}
         onBlur={handleBlur}
-        onMouseUp={reportFormat}
+        onKeyUp={() => {
+          rememberSelection();
+          reportFormat();
+        }}
+        onMouseUp={() => {
+          rememberSelection();
+          reportFormat();
+        }}
       />
     </div>
   );
