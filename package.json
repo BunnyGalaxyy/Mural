@@ -1,7 +1,7 @@
 {
   "name": "mural-visual-workspace",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "description": "Espaço de trabalho visual para organizar ideias, notas, listas, links e imagens.",
   "author": "Mural",

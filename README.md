@@ -48,7 +48,7 @@ npm run electron:build
 O arquivo gerado fica em:
 
 ```text
-release/Mural-1.0.0.exe
+release/Mural-1.1.0.exe
 ```
 
 Esse é um **executável portátil**: basta dar dois cliques, sem instalar. Ele pode ser copiado para outra pasta, pendrive ou Área de Trabalho. Na primeira execução, o Windows pode exibir o aviso do SmartScreen por não haver assinatura digital — use **Mais informações → Executar assim mesmo**.
@@ -59,7 +59,7 @@ Para gerar um instalador tradicional (com atalho no menu Iniciar e opção de de
 npm run electron:build:installer
 ```
 
-O instalador fica em `release/Mural-Setup-1.0.0.exe`.
+O instalador fica em `release/Mural-Setup-1.1.0.exe`.
 
 Observações:
 
