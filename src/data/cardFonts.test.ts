@@ -13,6 +13,9 @@ describe('card font catalog', () => {
   it('maps computed family stacks back to catalog ids', () => {
     expect(cardFontFromFamily('"Agrave Pro", Inter, system-ui, sans-serif')).toBe('agrave');
     expect(cardFontFromFamily('"Latent Sans CZ", "Segoe Print", cursive')).toBe('latent');
+    expect(cardFontFromFamily('"Liaison Grotesk", Inter, system-ui, sans-serif')).toBe('liaison');
+    expect(cardFontFromFamily('Yuyu, "Segoe Print", "Comic Sans MS", cursive')).toBe('yuyu');
+    expect(cardFontFromFamily('Chomage, Inter, system-ui, sans-serif')).toBe('chomage');
     expect(cardFontFromFamily('"Retro Pixel Petty 5x5", monospace')).toBe('pixel-petty-5x5');
     expect(cardFontFromFamily('"Tiempos", Georgia, serif')).toBe('default');
     expect(cardFontFromFamily('Inter, system-ui, sans-serif')).toBe('default');

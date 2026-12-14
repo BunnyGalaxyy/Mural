@@ -20,6 +20,14 @@ export const CARD_FONTS: CardFontOption[] = [
   { id: 'agrave', label: 'Agrave Pro', family: 'Agrave Pro', previewFamily: 'var(--font-agrave)' },
   { id: 'latent', label: 'Latent Sans', family: 'Latent Sans CZ', previewFamily: 'var(--font-latent)' },
   {
+    id: 'liaison',
+    label: 'Liaison Grotesk',
+    family: 'Liaison Grotesk',
+    previewFamily: 'var(--font-liaison)',
+  },
+  { id: 'yuyu', label: 'Yuyu', family: 'Yuyu', previewFamily: 'var(--font-yuyu)' },
+  { id: 'chomage', label: 'Chomage', family: 'Chomage', previewFamily: 'var(--font-chomage)' },
+  {
     id: 'pixel-arcade',
     label: 'Retro Pixel Arcade',
     family: 'Retro Pixel Arcade',

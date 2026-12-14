@@ -59,6 +59,30 @@
 }
 
 @font-face {
+  font-family: 'Liaison Grotesk';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/font-LiaisonGrotesk-Regular.otf') format('opentype');
+}
+
+@font-face {
+  font-family: 'Yuyu';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/font-Yuyu-Regular.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Chomage';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/font-Chomage-Regular.otf') format('opentype');
+}
+
+@font-face {
   font-family: 'Retro Pixel Arcade';
   font-style: normal;
   font-weight: 400;
@@ -116,6 +140,9 @@
   /* Ready-to-use aliases for the optional display faces. */
   --font-agrave: 'Agrave Pro', 'Inter', system-ui, sans-serif;
   --font-latent: 'Latent Sans CZ', 'Segoe Print', 'Comic Sans MS', cursive;
+  --font-liaison: 'Liaison Grotesk', 'Inter', system-ui, sans-serif;
+  --font-yuyu: 'Yuyu', 'Segoe Print', 'Comic Sans MS', cursive;
+  --font-chomage: 'Chomage', 'Inter', system-ui, sans-serif;
   --font-pixel-arcade: 'Retro Pixel Arcade', ui-monospace, monospace;
   --font-pixel-cute-mono: 'Retro Pixel Cute Mono', ui-monospace, monospace;
   --font-pixel-cute-prop: 'Retro Pixel Cute Prop', ui-monospace, monospace;

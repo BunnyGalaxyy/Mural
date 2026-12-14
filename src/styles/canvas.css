@@ -427,6 +427,18 @@
   font-family: var(--font-latent);
 }
 
+.rich-text__field [data-font='liaison'] {
+  font-family: var(--font-liaison);
+}
+
+.rich-text__field [data-font='yuyu'] {
+  font-family: var(--font-yuyu);
+}
+
+.rich-text__field [data-font='chomage'] {
+  font-family: var(--font-chomage);
+}
+
 .rich-text__field [data-font='pixel-arcade'] {
   font-family: var(--font-pixel-arcade);
 }
@@ -492,6 +504,18 @@
 
 .canvas-card[data-card-font='latent'] {
   --card-font: var(--font-latent);
+}
+
+.canvas-card[data-card-font='liaison'] {
+  --card-font: var(--font-liaison);
+}
+
+.canvas-card[data-card-font='yuyu'] {
+  --card-font: var(--font-yuyu);
+}
+
+.canvas-card[data-card-font='chomage'] {
+  --card-font: var(--font-chomage);
 }
 
 .canvas-card[data-card-font='pixel-arcade'] {

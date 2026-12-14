@@ -186,7 +186,9 @@ Os Blobs só são apagados quando nenhum quadro, cartão ou perfil os referencia
 
 Notas e títulos têm um seletor de fonte na barra do cartão. A fonte é aplicada ao **trecho selecionado**, como negrito e itálico; sem seleção, vale para o campo inteiro (título ou corpo). A marcação fica no próprio rich text (`<span data-font="...">`), então cada trecho pode ter uma fonte diferente, e o conteúdo é copiado ao duplicar. Sem marcação, a nota usa Inter e o título usa Tiempos.
 
-Além das fontes da interface, o app inclui **Agrave Pro** (variável), **Latent Sans CZ** e seis variantes de **Retro Pixel** (Arcade, Cute Mono, Cute Prop, Petty 5H, Petty 5x5 e Thick). Todas usam licença SIL OFL; os textos estão em `public/fonts/licenses/` e os arquivos em `public/fonts/`. Os `@font-face` e os atalhos `--font-*` ficam em `src/styles/tokens.css`; a lista exibida no menu fica em `src/data/cardFonts.ts`.
+Além das fontes da interface, o app inclui **Agrave Pro** (variável), **Latent Sans CZ**, **Liaison Grotesk**, **Yuyu**, **Chomage** e seis variantes de **Retro Pixel** (Arcade, Cute Mono, Cute Prop, Petty 5H, Petty 5x5 e Thick). Agrave Pro, Latent Sans CZ, Liaison Grotesk, Yuyu e Retro Pixel usam licença SIL OFL; Chomage usa a licença gratuita da Khurasan Studio para uso pessoal e comercial. Os textos estão em `public/fonts/licenses/` e os arquivos em `public/fonts/`. Os `@font-face` e os atalhos `--font-*` ficam em `src/styles/tokens.css`; a lista exibida no menu fica em `src/data/cardFonts.ts`.
+
+Liaison Grotesk não tem todos os sinais de pontuação (por exemplo, travessão e parênteses) e Chomage não tem travessão nem grau; nesses caracteres o navegador usa a fonte de fallback (Inter). Todas as três novas fontes cobrem os acentos do português.
 
 ### Por que não usar uma biblioteca de drag-and-drop?
 
@@ -243,5 +245,5 @@ npm test
 
 ## Créditos
 
-- Tipografia local: Inter, Tiempos e Roboto Mono para a interface, além de Agrave Pro, Latent Sans CZ e Retro Pixel como opções por cartão (arquivos em `public/fonts`, licenças em `public/fonts/licenses`).
+- Tipografia local: Inter, Tiempos e Roboto Mono para a interface, além de Agrave Pro, Latent Sans CZ, Liaison Grotesk, Yuyu, Chomage e Retro Pixel como opções de rich text (arquivos em `public/fonts`, licenças em `public/fonts/licenses`).
 - O snapshot original usado como referência visual foi preservado em `reference/`.
