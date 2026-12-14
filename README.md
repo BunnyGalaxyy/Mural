@@ -83,9 +83,9 @@ Observações:
 ### Quadro e cartões
 - Canvas livre com arraste, redimensionamento, pan e zoom (inclusive `Ctrl`/`⌘` + scroll).
 - Cartões:
-  - **Nota:** título e texto com edição inline. Título e corpo aceitam **negrito** e *itálico*.
+  - **Nota:** título e texto com edição inline. Título e corpo aceitam **negrito** e *itálico*, e a barra do cartão troca a fonte da nota.
   - **Lista:** adicionar, concluir, editar, remover e reordenar itens (por arraste ou botões).
-  - **Título:** tipografia editorial para seções do quadro, com **negrito** e *itálico*.
+  - **Título:** tipografia editorial para seções do quadro, com **negrito**, *itálico* e seletor de fonte.
   - **Link:** validação de endereço e atalho para abrir em nova aba.
   - **Imagem:** upload local, arrastar e soltar, substituição e tratamento de falha de carregamento. A barra do cartão alterna entre cantos arredondados e retos. PNG, WEBP e GIF com transparência mantêm o fundo transparente no quadro, sem fundo branco.
   - **Cor:** bloco de cor com seletor nativo, paleta de sugestões e nome opcional.
@@ -182,6 +182,12 @@ Os ids são derivados do conteúdo (SHA-256), então a mesma imagem não é dupl
 
 Os Blobs só são apagados quando nenhum quadro, cartão ou perfil os referencia — e apenas depois de 5 minutos, para que o **Desfazer** continue funcionando. Se o IndexedDB não estiver disponível, o app mantém o comportamento antigo com data URLs.
 
+### Fontes opcionais
+
+Notas e títulos têm um seletor de fonte na barra do cartão. A escolha fica salva no cartão (`font`) e é copiada ao duplicar; sem escolha, a nota usa Inter e o título usa Tiempos.
+
+Além das fontes da interface, o app inclui **Agrave Pro** (variável), **Latent Sans CZ** e seis variantes de **Retro Pixel** (Arcade, Cute Mono, Cute Prop, Petty 5H, Petty 5x5 e Thick). Todas usam licença SIL OFL; os textos estão em `public/fonts/licenses/` e os arquivos em `public/fonts/`. Os `@font-face` e os atalhos `--font-*` ficam em `src/styles/tokens.css`; a lista exibida no menu fica em `src/data/cardFonts.ts`.
+
 ### Por que não usar uma biblioteca de drag-and-drop?
 
 O canvas e as listas têm necessidades diferentes:
@@ -199,7 +205,7 @@ Os testes automatizados cobrem lógica de domínio, não a interface:
 - reordenação de quadros e pastas na barra lateral, incluindo mover para dentro/fora de pastas;
 - remoção de referências a quadros aninhados excluídos;
 - proteção da identidade do quadro ao aplicar patches;
-- criação e duplicação de quadros/cartões com novos IDs, incluindo capa, posição na barra lateral e blocos de cor;
+- criação e duplicação de quadros/cartões com novos IDs, incluindo capa, posição na barra lateral, blocos de cor, cantos de imagem e fonte padrão de notas/títulos;
 - remoção em cascata de quadros aninhados sem apagar quadros ainda referenciados;
 - migração de imagens e capas para o IndexedDB, deduplicação, coleta de referências e limpeza de órfãs;
 - posicionamento livre de cartões;
@@ -213,7 +219,7 @@ npm test
 ### Verificação manual sugerida
 
 1. Crie um quadro, renomeie-o, altere a cor e recarregue a página.
-2. Adicione uma nota, edite o texto, arraste-a, redimensione-a e recarregue.
+2. Adicione uma nota, edite o texto, troque a fonte pela barra do cartão, arraste-a, redimensione-a e recarregue.
 3. Crie uma lista, adicione itens, conclua um item, reordene por arraste e pelos botões.
 4. Envie uma imagem PNG/JPG, substitua-a e tente um arquivo `.txt` para ver o erro.
 5. Crie um quadro aninhado, adicione uma foto/GIF como capa pelo cartão e abra-o; exclua o quadro pai/aninhado para validar referências.
@@ -231,10 +237,11 @@ npm test
 - Sem importação de JSON (a exportação já existe) e sem edição colaborativa.
 - Imagens ficam no IndexedDB e são reduzidas antes de salvar (até 1400 px de lado maior); GIFs animados têm limite de 1,5 MB.
 - Títulos e corpo de notas aceitam negrito e itálico, sem markdown ou listas dentro das notas.
+- As fontes Retro Pixel cobrem apenas o latim básico; letras acentuadas caem no fallback monoespaçado do sistema.
 - O modo de apresentação depende de `requestFullscreen`, que pode ser bloqueado pelo navegador; nesse caso o canvas expande mesmo assim.
 - A interface está em português do Brasil, sem seletor de idioma.
 
 ## Créditos
 
-- Tipografia local: Inter, Tiempos e Roboto Mono (arquivos em `public/fonts`).
+- Tipografia local: Inter, Tiempos e Roboto Mono para a interface, além de Agrave Pro, Latent Sans CZ e Retro Pixel como opções por cartão (arquivos em `public/fonts`, licenças em `public/fonts/licenses`).
 - O snapshot original usado como referência visual foi preservado em `reference/`.

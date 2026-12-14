@@ -41,12 +41,87 @@
     url('/fonts/font-Roboto-Mono-Regular.ttf') format('truetype');
 }
 
+/* Optional display faces (SIL OFL, see public/fonts/licenses). */
+@font-face {
+  font-family: 'Agrave Pro';
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: swap;
+  src: url('/fonts/font-AgravePro-Variable.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Latent Sans CZ';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/font-LatentSansCZ-Regular.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Retro Pixel Arcade';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/font-RetroPixel-Arcade.otf') format('opentype');
+}
+
+@font-face {
+  font-family: 'Retro Pixel Cute Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/font-RetroPixel-CuteMono.otf') format('opentype');
+}
+
+@font-face {
+  font-family: 'Retro Pixel Cute Prop';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/font-RetroPixel-CuteProp.otf') format('opentype');
+}
+
+@font-face {
+  font-family: 'Retro Pixel Petty 5H';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/font-RetroPixel-Petty5h.otf') format('opentype');
+}
+
+@font-face {
+  font-family: 'Retro Pixel Petty 5x5';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/font-RetroPixel-Petty5x5.otf') format('opentype');
+}
+
+@font-face {
+  font-family: 'Retro Pixel Thick';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/font-RetroPixel-Thick.otf') format('opentype');
+}
+
 :root {
   color-scheme: dark;
 
   --font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Tiempos', 'Iowan Old Style', Georgia, serif;
   --font-mono: 'Roboto Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  /* Ready-to-use aliases for the optional display faces. */
+  --font-agrave: 'Agrave Pro', 'Inter', system-ui, sans-serif;
+  --font-latent: 'Latent Sans CZ', 'Segoe Print', 'Comic Sans MS', cursive;
+  --font-pixel-arcade: 'Retro Pixel Arcade', ui-monospace, monospace;
+  --font-pixel-cute-mono: 'Retro Pixel Cute Mono', ui-monospace, monospace;
+  --font-pixel-cute-prop: 'Retro Pixel Cute Prop', ui-monospace, monospace;
+  --font-pixel-petty-5h: 'Retro Pixel Petty 5H', ui-monospace, monospace;
+  --font-pixel-petty-5x5: 'Retro Pixel Petty 5x5', ui-monospace, monospace;
+  --font-pixel-thick: 'Retro Pixel Thick', ui-monospace, monospace;
 
   --bg-app: #12161c;
   --bg-sidebar: #171b22;

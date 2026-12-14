@@ -1,6 +1,18 @@
 export type BoardSort = 'updated' | 'name' | 'created';
 export type BoardViewMode = 'grid' | 'list';
 
+/** Optional typefaces available per note/heading card. */
+export type CardFont =
+  | 'default'
+  | 'agrave'
+  | 'latent'
+  | 'pixel-arcade'
+  | 'pixel-cute-mono'
+  | 'pixel-cute-prop'
+  | 'pixel-petty-5h'
+  | 'pixel-petty-5x5'
+  | 'pixel-thick';
+
 export interface Workspace {
   id: string;
   name: string;
@@ -36,6 +48,8 @@ export interface NoteCard extends CardBase {
   titleHtml?: string;
   /** Sanitized rich text markup (bold/italic) for the note body. */
   html?: string;
+  /** Typeface override; missing means the default UI font. */
+  font?: CardFont;
 }
 
 export interface ListItem {
@@ -55,6 +69,8 @@ export interface HeadingCard extends CardBase {
   text: string;
   /** Sanitized rich text markup (bold/italic) for the heading. */
   html?: string;
+  /** Typeface override; missing means the default display font. */
+  font?: CardFont;
 }
 
 export interface LinkCard extends CardBase {
@@ -149,6 +165,8 @@ export interface CardPatch {
   titleHtml?: string;
   /** Rich text markup used by note and heading cards. */
   html?: string;
+  /** Typeface override used by note and heading cards. */
+  font?: CardFont;
   url?: string;
   description?: string;
   src?: string;

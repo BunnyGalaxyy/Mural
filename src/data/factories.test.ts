@@ -87,6 +87,20 @@ describe('board factory', () => {
     if (square.type !== 'image') throw new Error('Clone de imagem inválido');
     expect(square.rounded).toBe(false);
   });
+
+  it('starts notes and headings on the default font and preserves a chosen font when cloned', () => {
+    const note = makeCard('note', { x: 0, y: 0 });
+    if (note.type !== 'note') throw new Error('Cartão de nota inválido');
+    expect(note.font).toBe('default');
+
+    const heading = makeCard('heading', { x: 0, y: 0 });
+    if (heading.type !== 'heading') throw new Error('Cartão de título inválido');
+    expect(heading.font).toBe('default');
+
+    const cloned = cloneCard({ ...heading, font: 'latent' });
+    if (cloned.type !== 'heading') throw new Error('Clone de título inválido');
+    expect(cloned.font).toBe('latent');
+  });
 });
 
 describe('layout helper', () => {

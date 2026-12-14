@@ -315,6 +315,19 @@
   color: #ffb8c0;
 }
 
+.card-toolbar__menu .menu__trigger {
+  width: 23px;
+  height: 22px;
+  border-radius: 4px;
+  color: var(--text-tertiary);
+}
+
+.card-toolbar__menu .menu__trigger:hover,
+.card-toolbar__menu .menu__trigger[aria-expanded='true'] {
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--text-primary);
+}
+
 .card-resize {
   position: absolute;
   right: -4px;
@@ -425,6 +438,47 @@
   font-weight: 600;
 }
 
+/* ---------- Per-card typefaces ---------- */
+.canvas-card--note {
+  --card-font: var(--font-ui);
+}
+
+.canvas-card--heading {
+  --card-font: var(--font-display);
+}
+
+.canvas-card[data-card-font='agrave'] {
+  --card-font: var(--font-agrave);
+}
+
+.canvas-card[data-card-font='latent'] {
+  --card-font: var(--font-latent);
+}
+
+.canvas-card[data-card-font='pixel-arcade'] {
+  --card-font: var(--font-pixel-arcade);
+}
+
+.canvas-card[data-card-font='pixel-cute-mono'] {
+  --card-font: var(--font-pixel-cute-mono);
+}
+
+.canvas-card[data-card-font='pixel-cute-prop'] {
+  --card-font: var(--font-pixel-cute-prop);
+}
+
+.canvas-card[data-card-font='pixel-petty-5h'] {
+  --card-font: var(--font-pixel-petty-5h);
+}
+
+.canvas-card[data-card-font='pixel-petty-5x5'] {
+  --card-font: var(--font-pixel-petty-5x5);
+}
+
+.canvas-card[data-card-font='pixel-thick'] {
+  --card-font: var(--font-pixel-thick);
+}
+
 /* ---------- Note card ---------- */
 .card-note {
   display: flex;
@@ -432,6 +486,7 @@
   gap: 7px;
   width: 100%;
   padding: 15px 16px 17px;
+  font-family: var(--card-font, var(--font-ui));
 }
 
 .card-note__title,
@@ -495,7 +550,7 @@
 
 .heading-card__text {
   color: #f0f1f3;
-  font-family: var(--font-display);
+  font-family: var(--card-font, var(--font-display));
   font-size: 26px;
   font-weight: 400;
   letter-spacing: -0.018em;

@@ -198,6 +198,26 @@
   flex: 1;
 }
 
+.menu__font-preview {
+  flex: 0 0 24px;
+  width: 24px;
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.menu__check {
+  flex: 0 0 auto;
+  color: var(--accent);
+}
+
+.card-font-menu {
+  min-width: 248px;
+  max-height: min(60vh, 430px);
+  overflow-y: auto;
+}
+
 .menu__shortcut {
   color: var(--text-faint);
   font-family: var(--font-mono);

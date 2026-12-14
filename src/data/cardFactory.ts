@@ -26,7 +26,7 @@ export function makeCard(type: CardType, position: CardGeometry, now = new Date(
 
   switch (type) {
     case 'note':
-      return { ...base, type, title: 'Nova nota', text: '' };
+      return { ...base, type, title: 'Nova nota', text: '', font: 'default' };
     case 'list':
       return {
         ...base,
@@ -35,7 +35,7 @@ export function makeCard(type: CardType, position: CardGeometry, now = new Date(
         items: [makeListItem(), makeListItem(), makeListItem()],
       };
     case 'heading':
-      return { ...base, type, width: position.width ?? 360, text: 'Novo título' };
+      return { ...base, type, width: position.width ?? 360, text: 'Novo título', font: 'default' };
     case 'link':
       return { ...base, type, width: position.width ?? 300, url: '', title: 'Novo link', description: '' };
     case 'image':

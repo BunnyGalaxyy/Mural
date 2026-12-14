@@ -9,6 +9,10 @@ export interface MenuItem {
   danger?: boolean;
   disabled?: boolean;
   shortcut?: string;
+  /** Shows a trailing check mark for the current choice. */
+  checked?: boolean;
+  /** Renders an "Aa" swatch in the given font before the label. */
+  previewFont?: string;
 }
 
 interface MenuProps {
@@ -147,9 +151,18 @@ export function Menu({
             item.onSelect();
           }}
         >
-          {item.icon ? <Icon name={item.icon} size={15} /> : <span className="menu__icon-spacer" />}
+          {item.icon ? (
+            <Icon name={item.icon} size={15} />
+          ) : item.previewFont ? (
+            <span className="menu__font-preview" style={{ fontFamily: item.previewFont }}>
+              Aa
+            </span>
+          ) : (
+            <span className="menu__icon-spacer" />
+          )}
           <span className="menu__label">{item.label}</span>
           {item.shortcut && <span className="menu__shortcut">{item.shortcut}</span>}
+          {item.checked && <Icon name="check" size={14} className="menu__check" />}
         </button>
       ))}
     </div>

@@ -54,7 +54,8 @@ export type IconName =
   | 'maximize'
   | 'user'
   | 'corners-rounded'
-  | 'corners-square';
+  | 'corners-square'
+  | 'font';
 
 const icons: Record<IconName, ReactNode> = {
   home: (
@@ -313,6 +314,13 @@ const icons: Record<IconName, ReactNode> = {
     <>
       <path d="M4.5 19.5v-15h15" />
       <path d="M4.5 15h3M9 19.5v-3" />
+    </>
+  ),
+  font: (
+    <>
+      <path d="M5 19 9.5 5h2L16 19" />
+      <path d="M6.7 14.5h7.6" />
+      <path d="M19 9v10" />
     </>
   ),
 };
