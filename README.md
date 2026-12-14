@@ -83,7 +83,7 @@ Observações:
 ### Quadro e cartões
 - Canvas livre com arraste, redimensionamento, pan e zoom (inclusive `Ctrl`/`⌘` + scroll).
 - Cartões:
-  - **Nota:** título e texto com edição inline. O corpo aceita **negrito** e *itálico*.
+  - **Nota:** título e texto com edição inline. Título e corpo aceitam **negrito** e *itálico*.
   - **Lista:** adicionar, concluir, editar, remover e reordenar itens (por arraste ou botões).
   - **Título:** tipografia editorial para seções do quadro, com **negrito** e *itálico*.
   - **Link:** validação de endereço e atalho para abrir em nova aba.
@@ -230,7 +230,7 @@ npm test
 - Persistência local por navegador; não há sincronização entre dispositivos nem autenticação.
 - Sem importação de JSON (a exportação já existe) e sem edição colaborativa.
 - Imagens ficam no IndexedDB e são reduzidas antes de salvar (até 1400 px de lado maior); GIFs animados têm limite de 1,5 MB.
-- Texto aceita negrito e itálico, sem markdown ou listas dentro de notas.
+- Títulos e corpo de notas aceitam negrito e itálico, sem markdown ou listas dentro das notas.
 - O modo de apresentação depende de `requestFullscreen`, que pode ser bloqueado pelo navegador; nesse caso o canvas expande mesmo assim.
 - A interface está em português do Brasil, sem seletor de idioma.
 

@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import { useImperativeHandle, useRef, type RefObject } from 'react';
 import { useApp } from '../../../state/store';
 import type { NoteCard as NoteCardType } from '../../../types';
 import { RichText, type RichTextFormatState, type RichTextHandle } from '../RichText';
@@ -12,27 +12,52 @@ interface NoteCardProps {
 
 export function NoteCard({ card, boardId, formatRef, onFormatChange }: NoteCardProps) {
   const { dispatch } = useApp();
-  const update = (patch: { title?: string; text?: string; html?: string }) =>
+  const titleRef = useRef<RichTextHandle>(null);
+  const bodyRef = useRef<RichTextHandle>(null);
+  const activeField = useRef<'title' | 'body'>('body');
+
+  const update = (patch: { title?: string; titleHtml?: string; text?: string; html?: string }) =>
     dispatch({ type: 'card/update', boardId, cardId: card.id, patch });
+
+  // The toolbar is shared, so it formats whichever field was focused last.
+  useImperativeHandle(
+    formatRef,
+    () => ({
+      toggleBold: () => (activeField.current === 'title' ? titleRef : bodyRef).current?.toggleBold(),
+      toggleItalic: () =>
+        (activeField.current === 'title' ? titleRef : bodyRef).current?.toggleItalic(),
+      focus: () => bodyRef.current?.focus(),
+    }),
+    [],
+  );
 
   return (
     <div className="card-note">
-      <input
+      <RichText
+        ref={titleRef}
         className="card-note__title"
-        value={card.title}
-        onChange={(event) => update({ title: event.target.value })}
+        html={card.titleHtml ?? ''}
+        fallbackText={card.title}
+        onChange={(html, text) => update({ titleHtml: html, title: text })}
         placeholder="Título da nota"
-        aria-label="Título da nota"
-        maxLength={80}
+        ariaLabel="Título da nota"
+        singleLine
+        onFocus={() => {
+          activeField.current = 'title';
+        }}
+        onFormatChange={onFormatChange}
       />
       <RichText
-        ref={formatRef}
+        ref={bodyRef}
         className="card-note__text"
         html={card.html ?? ''}
         fallbackText={card.text}
         onChange={(html, text) => update({ html, text })}
         placeholder="Comece a digitar…"
         ariaLabel="Conteúdo da nota"
+        onFocus={() => {
+          activeField.current = 'body';
+        }}
         onFormatChange={onFormatChange}
       />
     </div>

@@ -35,11 +35,25 @@ interface RichTextProps {
   className?: string;
   placeholder?: string;
   ariaLabel: string;
+  /** Prevents line breaks; used for single-line fields such as note titles. */
+  singleLine?: boolean;
+  /** Called when the field receives focus, so parents can route the toolbar. */
+  onFocus?: () => void;
   onFormatChange?: (state: RichTextFormatState) => void;
 }
 
 export const RichText = forwardRef<RichTextHandle, RichTextProps>(function RichText(
-  { html, fallbackText, onChange, className = '', placeholder, ariaLabel, onFormatChange },
+  {
+    html,
+    fallbackText,
+    onChange,
+    className = '',
+    placeholder,
+    ariaLabel,
+    singleLine = false,
+    onFocus,
+    onFormatChange,
+  },
   ref,
 ) {
   const fieldRef = useRef<HTMLDivElement>(null);
@@ -121,6 +135,11 @@ export const RichText = forwardRef<RichTextHandle, RichTextProps>(function RichT
     event.preventDefault();
     const htmlData = event.clipboardData.getData('text/html');
     const textData = event.clipboardData.getData('text/plain');
+    if (singleLine) {
+      document.execCommand('insertText', false, textData.replace(/\s*\r?\n\s*/g, ' '));
+      emit();
+      return;
+    }
     const clean = htmlData ? sanitizeRichText(htmlData) : '';
     const insertion = clean || plainTextToHtml(textData) || escapeHtml(textData);
     document.execCommand('insertHTML', false, insertion);
@@ -128,6 +147,10 @@ export const RichText = forwardRef<RichTextHandle, RichTextProps>(function RichT
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (singleLine && event.key === 'Enter') {
+      event.preventDefault();
+      return;
+    }
     if (!event.metaKey && !event.ctrlKey) return;
     const key = event.key.toLowerCase();
     if (key === 'b') {
@@ -157,14 +180,17 @@ export const RichText = forwardRef<RichTextHandle, RichTextProps>(function RichT
         contentEditable
         suppressContentEditableWarning
         role="textbox"
-        aria-multiline="true"
+        aria-multiline={singleLine ? 'false' : 'true'}
         aria-label={ariaLabel}
         data-placeholder={placeholder}
         spellCheck
         onInput={handleInput}
         onPaste={handlePaste}
         onKeyDown={handleKeyDown}
-        onFocus={reportFormat}
+        onFocus={() => {
+          onFocus?.();
+          reportFormat();
+        }}
         onBlur={handleBlur}
         onMouseUp={reportFormat}
       />

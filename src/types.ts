@@ -32,6 +32,8 @@ export interface NoteCard extends CardBase {
   type: 'note';
   title: string;
   text: string;
+  /** Sanitized rich text markup (bold/italic) for the note title. */
+  titleHtml?: string;
   /** Sanitized rich text markup (bold/italic) for the note body. */
   html?: string;
 }
@@ -141,6 +143,8 @@ export interface CardPatch {
   height?: number | null;
   title?: string;
   text?: string;
+  /** Rich text markup used by note titles. */
+  titleHtml?: string;
   /** Rich text markup used by note and heading cards. */
   html?: string;
   url?: string;

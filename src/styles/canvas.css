@@ -447,11 +447,17 @@
 
 .card-note__title {
   font-size: 13px;
-  font-weight: 600;
+  /* Keep below 600: Chromium reports heavier weights as already bold, which
+     would make the toolbar's bold button toggle the title off. */
+  font-weight: 500;
   letter-spacing: -0.005em;
+  line-height: 1.45;
 }
 
-.card-note__title::placeholder,
+.card-note__title .rich-text__field:empty::before {
+  color: #79818d;
+}
+
 .list-card__title::placeholder,
 .link-card__title::placeholder {
   color: #79818d;
