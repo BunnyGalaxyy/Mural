@@ -5,12 +5,39 @@ const MAX_DATA_URL_LENGTH = 2_800_000;
 const MAX_DIMENSION = 1400;
 
 export interface ProcessedImage {
-  src: string;
+  /** Transient data URL used for immediate previews; never persisted. */
+  preview: string;
+  /** Binary payload written to IndexedDB. */
+  blob: Blob;
   alt: string;
   width: number;
   height: number;
   /** True when the original image has transparent pixels. */
   transparent: boolean;
+}
+
+/** Decodes a `data:` URL (base64 or URL-encoded) into a Blob. */
+export function dataUrlToBlob(dataUrl: string): Blob | null {
+  const comma = dataUrl.indexOf(',');
+  if (comma < 0) return null;
+
+  const header = dataUrl.slice(0, comma);
+  const payload = dataUrl.slice(comma + 1);
+  const mime = /^data:([^;,]+)/i.exec(header)?.[1] ?? 'application/octet-stream';
+
+  try {
+    if (/;base64/i.test(header)) {
+      const binary = atob(payload);
+      const bytes = new Uint8Array(binary.length);
+      for (let index = 0; index < binary.length; index += 1) {
+        bytes[index] = binary.charCodeAt(index);
+      }
+      return new Blob([bytes], { type: mime });
+    }
+    return new Blob([decodeURIComponent(payload)], { type: mime });
+  } catch {
+    return null;
+  }
 }
 
 function hasTransparentPixels(
@@ -84,8 +111,8 @@ function loadImageElement(file: File): Promise<HTMLImageElement> {
 }
 
 /**
- * Validates and downsizes a local image before it is saved in localStorage.
- * Returns a data URL, keeping the browser storage footprint small.
+ * Validates and downsizes a local image before it is stored in IndexedDB.
+ * Returns the binary payload plus a short-lived preview URL.
  */
 export async function processImageFile(file: File): Promise<ProcessedImage> {
   if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
@@ -102,8 +129,8 @@ export async function processImageFile(file: File): Promise<ProcessedImage> {
     if (file.size > MAX_GIF_BYTES) {
       throw new Error('GIFs animados devem ter no máximo 1,5 MB. Tente um arquivo menor.');
     }
-    const src = await readAsDataUrl(file);
-    return { src, alt: file.name.replace(/\.[^.]+$/, ''), width: 0, height: 0, transparent: false };
+    const preview = await readAsDataUrl(file);
+    return { preview, blob: file, alt: file.name.replace(/\.[^.]+$/, ''), width: 0, height: 0, transparent: false };
   }
 
   let image: HTMLImageElement;
@@ -156,5 +183,10 @@ export async function processImageFile(file: File): Promise<ProcessedImage> {
     throw new Error('A imagem ficou grande demais após o processamento. Tente uma imagem menor.');
   }
 
-  return { src, alt: file.name.replace(/\.[^.]+$/, ''), width, height, transparent };
+  const blob = dataUrlToBlob(src);
+  if (!blob) {
+    throw new Error('Não foi possível preparar a imagem para salvar.');
+  }
+
+  return { preview: src, blob, alt: file.name.replace(/\.[^.]+$/, ''), width, height, transparent };
 }

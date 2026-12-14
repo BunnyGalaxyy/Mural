@@ -25,7 +25,7 @@ npm run electron:build            # gera o .exe portátil em release/
 npm run electron:build:installer  # gera um instalador .exe em release/
 ```
 
-Os dados são salvos automaticamente no `localStorage` do navegador. Para voltar ao conteúdo de demonstração, use **Reiniciar dados locais** na barra lateral.
+Os dados do espaço (quadros, cartões, pastas e configurações) são salvos automaticamente no `localStorage`. Fotos, capas e a foto de perfil ficam no **IndexedDB**, guardadas como Blobs e referenciadas por um identificador curto — assim o `localStorage` permanece leve mesmo com muitas imagens. Para voltar ao conteúdo de demonstração, use **Reiniciar dados locais** na barra lateral.
 
 ### Primeira execução
 
@@ -64,7 +64,7 @@ O instalador fica em `release/Mural-Setup-1.0.0.exe`.
 Observações:
 
 - O executável tem cerca de 108 MB porque inclui o Chromium do Electron.
-- Na versão desktop, os dados ficam em `%APPDATA%\Mural`, separados do navegador.
+- Na versão desktop, os dados ficam em `%APPDATA%\Mural`, separados do navegador. Isso inclui o `localStorage` e o IndexedDB das imagens.
 - A versão desktop usa um protocolo interno estável (`mural://app`), então os dados continuam salvos mesmo com o executável portátil sendo extraído para uma pasta temporária diferente a cada execução.
 - Para testar a versão desktop sem gerar o executável, use `npm run electron`.
 
@@ -101,7 +101,9 @@ Observações:
 - Notificações discretas para salvar, erros, uploads e ações destrutivas.
 - Estados vazios orientados para a próxima ação.
 - Recuperação de dados corrompidos: o app mostra um aviso e carrega a demonstração em vez de quebrar.
-- Tratamento de cota do `localStorage` com mensagem clara.
+- Imagens antigas salvas como data URL são migradas automaticamente para o IndexedDB ao abrir o app.
+- Limpeza automática de imagens órfãs após excluir cartões ou quadros, com janela de tolerância para o **Desfazer**.
+- Tratamento de falta de espaço com mensagem clara; se o IndexedDB não estiver disponível, a imagem usa data URL como fallback.
 
 ### Acessibilidade
 - Estrutura semântica com marcos, cabeçalhos e região de navegação.
@@ -151,6 +153,7 @@ src/
 ├── data/
 │   ├── seed.ts         # Dados de demonstração
 │   ├── repository.ts   # Interface BoardRepository + localStorage/memória
+│   ├── imageStore.ts   # Imagens em IndexedDB, migração, cache e limpeza
 │   ├── boardFactory.ts # Criação e duplicação de quadros
 │   └── cardFactory.ts  # Criação e clonagem de cartões
 ├── hooks/          # Hash routing, media query e upload de capa
@@ -167,6 +170,17 @@ src/
 `BoardRepository` define `load()`, `save()` e `reset()` assíncronos. A implementação atual é `LocalStorageRepository`; `MemoryRepository` existe para testes e como fallback. Para usar uma API futura, basta implementar a mesma interface e injetar o repositório em `AppProvider` — o restante da aplicação não depende do `localStorage`.
 
 O estado é centralizado em um reducer tipado. O `AppProvider` carrega os dados, faz autosave com debounce de 650 ms e expõe status de salvamento, erro e tentativa novamente.
+
+#### Imagens no IndexedDB
+
+O `localStorage` tem cota pequena e não serve para fotos. Por isso, o armazenamento é dividido em duas camadas:
+
+- **`localStorage` (`mural.workspace.v1`):** estrutura do espaço. Onde havia uma imagem, fica uma referência curta `mural-image:<id>`.
+- **IndexedDB (`mural.images.v1`):** os Blobs das imagens (cartões, capas e foto de perfil), com metadados de criação/tamanho em um store separado para permitir limpeza barata.
+
+Os ids são derivados do conteúdo (SHA-256), então a mesma imagem não é duplicada e a migração pode rodar mais de uma vez sem efeitos colaterais. Ao abrir o app, `migrateInlineImages()` converte data URLs de versões anteriores em referências, `hydrateImageUrls()` cria as URLs de objeto usadas pelos componentes e o autosave passa a gravar apenas as referências. Na exportação em JSON, `inlineBoardImages()` converte as referências de volta em data URLs para o arquivo continuar autocontido.
+
+Os Blobs só são apagados quando nenhum quadro, cartão ou perfil os referencia — e apenas depois de 5 minutos, para que o **Desfazer** continue funcionando. Se o IndexedDB não estiver disponível, o app mantém o comportamento antigo com data URLs.
 
 ### Por que não usar uma biblioteca de drag-and-drop?
 
@@ -185,8 +199,9 @@ Os testes automatizados cobrem lógica de domínio, não a interface:
 - reordenação de quadros e pastas na barra lateral, incluindo mover para dentro/fora de pastas;
 - remoção de referências a quadros aninhados excluídos;
 - proteção da identidade do quadro ao aplicar patches;
-- criação e duplicação de quadros/cartões com novos IDs, incluindo capa e blocos de cor;
+- criação e duplicação de quadros/cartões com novos IDs, incluindo capa, posição na barra lateral e blocos de cor;
 - remoção em cascata de quadros aninhados sem apagar quadros ainda referenciados;
+- migração de imagens e capas para o IndexedDB, deduplicação, coleta de referências e limpeza de órfãs;
 - posicionamento livre de cartões;
 - parsing e serialização de rotas;
 - integridade dos dados de demonstração e do espaço vazio.
@@ -214,8 +229,8 @@ npm test
 
 - Persistência local por navegador; não há sincronização entre dispositivos nem autenticação.
 - Sem importação de JSON (a exportação já existe) e sem edição colaborativa.
-- Imagens são reduzidas para caber no `localStorage`; GIFs animados têm limite menor.
-- Texto é simples, sem rich text ou markdown.
+- Imagens ficam no IndexedDB e são reduzidas antes de salvar (até 1400 px de lado maior); GIFs animados têm limite de 1,5 MB.
+- Texto aceita negrito e itálico, sem markdown ou listas dentro de notas.
 - O modo de apresentação depende de `requestFullscreen`, que pode ser bloqueado pelo navegador; nesse caso o canvas expande mesmo assim.
 - A interface está em português do Brasil, sem seletor de idioma.
 

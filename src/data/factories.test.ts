@@ -52,6 +52,12 @@ describe('board factory', () => {
     expect(copy.cover).toBe(source.cover);
   });
 
+  it('places the duplicate at the requested position in the sidebar', () => {
+    const source = createBoardRecord({ workspaceId: 'ws_test', title: 'Original', order: 4 });
+    expect(duplicateBoardRecord(source, 9).order).toBe(9);
+    expect(duplicateBoardRecord(source).order).toBe(4);
+  });
+
   it('cloneCard protects the original list item ids', () => {
     const card = makeCard('list', { x: 0, y: 0 });
     if (card.type !== 'list') throw new Error('Cartão inválido');

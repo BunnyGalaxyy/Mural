@@ -16,6 +16,7 @@ import { appReducer } from './reducer';
 import { createSeedData } from '../data/seed';
 import { createEmptyData } from '../data/empty';
 import { repository, type BoardRepository } from '../data/repository';
+import { clearImages, hydrateImageUrls, migrateInlineImages, pruneImages } from '../data/imageStore';
 import { useToast } from './toast';
 
 export type SaveStatus = 'loading' | 'saving' | 'saved' | 'error';
@@ -72,8 +73,25 @@ export function AppProvider({
         if (cancelled) return;
 
         if (stored) {
-          skipNextSave.current = true;
-          dispatch({ type: 'data/replace', data: stored });
+          const migrated = await migrateInlineImages(stored);
+          if (cancelled) return;
+
+          await hydrateImageUrls();
+          if (cancelled) return;
+
+          // Persist the slimmed workspace right away so localStorage stops
+          // carrying inline images. Content-addressed ids make this idempotent.
+          let migratedSaved = true;
+          if (migrated.changed) {
+            try {
+              await repo.save(migrated.data);
+            } catch {
+              migratedSaved = false;
+            }
+          }
+
+          skipNextSave.current = migratedSaved;
+          dispatch({ type: 'data/replace', data: migrated.data });
           setSaveStatus('saved');
           setLastSavedAt(new Date().toISOString());
         } else {
@@ -91,8 +109,10 @@ export function AppProvider({
             ? `${error.message} Os dados de demonstração foram carregados para você continuar trabalhando.`
             : 'Não foi possível carregar os dados salvos. Carregamos a demonstração.';
         toast.notify(message, { tone: 'error', duration: 10000 });
+        const fallback = await migrateInlineImages(createSeedData());
+        if (cancelled) return;
         skipNextSave.current = true;
-        dispatch({ type: 'data/replace', data: createSeedData() });
+        dispatch({ type: 'data/replace', data: fallback.data });
         setSaveStatus('saved');
       } finally {
         if (!cancelled) setReady(true);
@@ -124,6 +144,7 @@ export function AppProvider({
         setSaveStatus('saved');
         setLastSavedAt(new Date().toISOString());
         lastErrorMessage.current = null;
+        void pruneImages(data);
       } catch (error) {
         if (sequence !== saveSequence.current) return;
         const message = error instanceof Error ? error.message : 'Não foi possível salvar as alterações.';
@@ -162,6 +183,7 @@ export function AppProvider({
         setLastSavedAt(new Date().toISOString());
         setSaveError(null);
         lastErrorMessage.current = null;
+        void pruneImages(data);
         toast.notify('Alterações salvas.', { tone: 'success' });
       })
       .catch((error: unknown) => {
@@ -178,9 +200,11 @@ export function AppProvider({
       try {
         setSaveStatus('saving');
         setSaveError(null);
-        await repo.save(next);
+        await clearImages();
+        const prepared = await migrateInlineImages(next);
+        await repo.save(prepared.data);
         skipNextSave.current = true;
-        dispatch({ type: 'data/replace', data: next });
+        dispatch({ type: 'data/replace', data: prepared.data });
         setNeedsOnboarding(false);
         setSaveStatus('saved');
         setLastSavedAt(new Date().toISOString());
@@ -206,9 +230,11 @@ export function AppProvider({
       const next = mode === 'demo' ? createSeedData() : createEmptyData();
       try {
         await repo.reset();
-        await repo.save(next);
+        await clearImages();
+        const prepared = await migrateInlineImages(next);
+        await repo.save(prepared.data);
         skipNextSave.current = true;
-        dispatch({ type: 'data/replace', data: next });
+        dispatch({ type: 'data/replace', data: prepared.data });
         setSaveStatus('saved');
         setLastSavedAt(new Date().toISOString());
         setSaveError(null);

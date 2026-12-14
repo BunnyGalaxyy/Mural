@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ImageCard as ImageCardType } from '../../../types';
+import { resolveImageSrc } from '../../../data/imageStore';
 import { Icon } from '../../icons';
 
 interface ImageCardProps {
@@ -11,6 +12,7 @@ interface ImageCardProps {
 export function ImageCard({ card, onUpload, onDropFile }: ImageCardProps) {
   const [failed, setFailed] = useState(false);
   const [dragOver, setDragOver] = useState(false);
+  const src = resolveImageSrc(card.src);
 
   useEffect(() => {
     setFailed(false);
@@ -63,7 +65,7 @@ export function ImageCard({ card, onUpload, onDropFile }: ImageCardProps) {
           if (file) onDropFile(file, card.id);
         }}
       >
-        {failed ? (
+        {failed || !src ? (
           <div className="image-card__error">
             <Icon name="alert" size={22} />
             <p>Não foi possível carregar esta imagem.</p>
@@ -73,7 +75,7 @@ export function ImageCard({ card, onUpload, onDropFile }: ImageCardProps) {
           </div>
         ) : (
           <img
-            src={card.src}
+            src={src}
             alt={card.alt || 'Imagem adicionada ao quadro'}
             className="image-card__img"
             loading="lazy"

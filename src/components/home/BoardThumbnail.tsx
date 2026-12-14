@@ -1,4 +1,5 @@
 import type { Board } from '../../types';
+import { resolveImageSrc } from '../../data/imageStore';
 
 function previewHeight(card: Board['cards'][number]): number {
   if (card.height) return card.height;
@@ -22,14 +23,15 @@ function previewHeight(card: Board['cards'][number]): number {
 
 export function BoardThumbnail({ board }: { board: Board }) {
   const cards = [...board.cards].slice(0, 14);
+  const cover = resolveImageSrc(board.cover);
   const extentX = Math.max(800, ...cards.map((card) => card.x + card.width));
   const extentY = Math.max(600, ...cards.map((card) => card.y + previewHeight(card)));
 
   return (
     <div className="board-thumb" aria-hidden="true" style={{ ['--thumb-accent' as string]: board.accent }}>
       <div className="board-thumb__glow" />
-      {board.cover ? (
-        <img className="board-thumb__cover" src={board.cover} alt="" loading="lazy" />
+      {cover ? (
+        <img className="board-thumb__cover" src={cover} alt="" loading="lazy" />
       ) : cards.length === 0 ? (
         <div className="board-thumb__empty">
           <span />
@@ -47,13 +49,16 @@ export function BoardThumbnail({ board }: { board: Board }) {
               height: `${(height / extentY) * 100}%`,
             };
             if (card.type === 'image' && card.src) {
-              return (
-                <span
-                  key={card.id}
-                  className="board-thumb__card board-thumb__card--image"
-                  style={{ ...style, backgroundImage: `url(${card.src})` }}
-                />
-              );
+              const src = resolveImageSrc(card.src);
+              if (src) {
+                return (
+                  <span
+                    key={card.id}
+                    className="board-thumb__card board-thumb__card--image"
+                    style={{ ...style, backgroundImage: `url(${src})` }}
+                  />
+                );
+              }
             }
             if (card.type === 'color') {
               return (

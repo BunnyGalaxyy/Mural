@@ -31,13 +31,14 @@ export function createBoardRecord(input: CreateBoardInput): Board {
 }
 
 /** Deep-copies a board and every card, giving all entities new ids. */
-export function duplicateBoardRecord(board: Board): Board {
+export function duplicateBoardRecord(board: Board, order?: number): Board {
   const now = new Date().toISOString();
   return {
     ...board,
     id: makeId('board'),
     title: `${board.title} (cópia)`,
     favorite: false,
+    order: order ?? board.order,
     cards: board.cards.map((card, index) =>
       cloneCard(card, {
         x: card.x + 32,

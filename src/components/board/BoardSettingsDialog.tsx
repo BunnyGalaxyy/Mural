@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Board, Folder, Workspace } from '../../types';
 import { ACCENTS } from '../../data/palette';
+import { resolveImageSrc } from '../../data/imageStore';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { Icon } from '../icons';
@@ -58,6 +59,7 @@ export function BoardSettingsDialog({
   );
 
   const canSave = title.trim().length > 0;
+  const cover = resolveImageSrc(board.cover);
 
   const save = () => {
     if (!canSave) return;
@@ -127,9 +129,9 @@ export function BoardSettingsDialog({
         <div className="field">
           <span className="field__label">Capa do quadro</span>
           <div className="cover-picker">
-            <span className={`cover-picker__preview ${board.cover ? 'has-cover' : ''}`.trim()}>
-              {board.cover ? (
-                <img src={board.cover} alt={`Capa do quadro ${board.title}`} />
+            <span className={`cover-picker__preview ${cover ? 'has-cover' : ''}`.trim()}>
+              {cover ? (
+                <img src={cover} alt={`Capa do quadro ${board.title}`} />
               ) : (
                 <Icon name="image" size={22} />
               )}

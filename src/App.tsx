@@ -18,6 +18,7 @@ import { ConfirmDialog } from './components/ui/ConfirmDialog';
 import { EmptyState } from './components/ui/EmptyState';
 import { Button } from './components/ui/Button';
 import { createBoardRecord, duplicateBoardRecord } from './data/boardFactory';
+import { inlineBoardImages } from './data/imageStore';
 import { downloadJson, safeFilename } from './utils/clipboard';
 import { makeId } from './utils/id';
 import { nextBoardOrder } from './utils/sidebarTree';
@@ -149,8 +150,7 @@ function AppContent() {
   };
 
   const duplicateBoard = (board: Board) => {
-    const copy = duplicateBoardRecord(board);
-    copy.order = nextBoardOrder(data, copy.workspaceId, copy.folderId);
+    const copy = duplicateBoardRecord(board, nextBoardOrder(data, board.workspaceId, board.folderId));
     dispatch({ type: 'board/duplicate', board: copy });
     toast.notify('Quadro duplicado.', {
       tone: 'success',
@@ -158,13 +158,14 @@ function AppContent() {
     });
   };
 
-  const exportBoard = (board: Board) => {
+  const exportBoard = async (board: Board) => {
     const workspace = data.workspaces.find((item) => item.id === board.workspaceId);
+    const exported = await inlineBoardImages(board);
     downloadJson(safeFilename(board.title), {
       app: 'Mural',
       exportedAt: new Date().toISOString(),
       workspace: workspace?.name ?? null,
-      board,
+      board: exported,
     });
     toast.notify('Quadro exportado em JSON.', { tone: 'success' });
   };

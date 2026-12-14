@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState, type ChangeEvent } from 'react';
 import { useApp } from '../state/store';
 import { useToast } from '../state/toast';
+import { saveImage } from '../data/imageStore';
 import { processImageFile } from '../utils/image';
 
 export const COVER_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif';
@@ -35,7 +36,8 @@ export function useBoardCoverUpload() {
       setUploading(true);
       try {
         const processed = await processImageFile(file);
-        dispatch({ type: 'board/update', boardId, patch: { cover: processed.src } });
+        const cover = await saveImage(processed);
+        dispatch({ type: 'board/update', boardId, patch: { cover } });
         toast.notify('Capa do quadro atualizada.', { tone: 'success' });
       } catch (error) {
         toast.notify(

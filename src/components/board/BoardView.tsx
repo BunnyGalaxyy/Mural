@@ -9,6 +9,8 @@ import { findOpenPosition } from '../../utils/layout';
 import { processImageFile } from '../../utils/image';
 import { planNestedBoardRemoval } from '../../utils/boardTree';
 import { useBoardCoverUpload } from '../../hooks/useBoardCoverUpload';
+import { inlineBoardImages, saveImage } from '../../data/imageStore';
+import { nextBoardOrder } from '../../utils/sidebarTree';
 import { copyText, downloadJson, safeFilename } from '../../utils/clipboard';
 import { truncate } from '../../utils/text';
 import { TopBar } from '../layout/TopBar';
@@ -140,13 +142,14 @@ export function BoardView({
       setUploading(true);
       try {
         const processed = await processImageFile(file);
+        const src = await saveImage(processed);
         if (target.cardId) {
           dispatch({
             type: 'card/update',
             boardId: board.id,
             cardId: target.cardId,
             patch: {
-              src: processed.src,
+              src,
               alt: processed.alt,
               transparent: processed.transparent,
             },
@@ -157,7 +160,7 @@ export function BoardView({
           const base = makeCard('image', { ...position, width: 360, height: 280 }) as ImageCardType;
           const card: ImageCardType = {
             ...base,
-            src: processed.src,
+            src,
             alt: processed.alt,
             transparent: processed.transparent,
           };
@@ -265,20 +268,21 @@ export function BoardView({
     }
   };
 
-  const exportBoard = () => {
+  const exportBoard = async () => {
+    const exported = await inlineBoardImages(board);
     downloadJson(safeFilename(board.title), {
       app: 'Mural',
       exportedAt: new Date().toISOString(),
       workspace: workspace?.name ?? null,
-      board,
+      board: exported,
     });
     toast.notify('Quadro exportado em JSON.', { tone: 'success' });
   };
 
   const duplicateBoard = () => {
-    const copy = duplicateBoardRecord(board);
+    const copy = duplicateBoardRecord(board, nextBoardOrder(data, board.workspaceId, board.folderId));
     dispatch({ type: 'board/duplicate', board: copy });
-    toast.notify('Quadro duplicado. A cópia está no início do espaço.', {
+    toast.notify('Quadro duplicado.', {
       tone: 'success',
       action: { label: 'Abrir cópia', onClick: () => onOpenBoard(copy.id) },
     });

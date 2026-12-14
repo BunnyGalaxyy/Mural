@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react';
 import { useApp } from '../../state/store';
 import { useToast } from '../../state/toast';
+import { resolveImageSrc, saveImage } from '../../data/imageStore';
 import { processImageFile } from '../../utils/image';
 import { Icon } from '../icons';
 import { Button } from '../ui/Button';
@@ -30,7 +31,8 @@ export function ProfileMenu() {
   const menuId = useId();
 
   const profileName = data.settings.profileName.trim();
-  const profileImage = data.settings.profileImage;
+  const profileImage = resolveImageSrc(data.settings.profileImage);
+  const draftPreview = resolveImageSrc(draftImage);
   const initials = getInitials(profileName);
 
   useEffect(() => {
@@ -59,7 +61,7 @@ export function ProfileMenu() {
   const openEditor = () => {
     setOpen(false);
     setDraftName(profileName);
-    setDraftImage(profileImage);
+    setDraftImage(data.settings.profileImage);
     setEditing(true);
   };
 
@@ -71,7 +73,8 @@ export function ProfileMenu() {
     setUploading(true);
     try {
       const processed = await processImageFile(file);
-      setDraftImage(processed.src);
+      const stored = await saveImage(processed);
+      setDraftImage(stored);
     } catch (error) {
       toast.notify(
         error instanceof Error ? error.message : 'Não foi possível usar esta imagem como foto de perfil.',
@@ -158,8 +161,8 @@ export function ProfileMenu() {
       >
         <div className="profile-editor__photo">
           <span className="profile-editor__preview">
-            {draftImage ? (
-              <img src={draftImage} alt="Prévia da foto de perfil" />
+            {draftPreview ? (
+              <img src={draftPreview} alt="Prévia da foto de perfil" />
             ) : (
               <Icon name="user" size={30} />
             )}
