@@ -13,6 +13,7 @@ import { inlineBoardImages, saveImage } from '../../data/imageStore';
 import { nextBoardOrder } from '../../utils/sidebarTree';
 import { copyText, downloadJson, safeFilename } from '../../utils/clipboard';
 import { truncate } from '../../utils/text';
+import { clampGroupDelta, nextSelection } from '../../utils/selection';
 import { TopBar } from '../layout/TopBar';
 import { BoardHeader } from './BoardHeader';
 import { Canvas, type CanvasHandle } from './Canvas';
@@ -62,7 +63,7 @@ export function BoardView({
   const uploadTarget = useRef<UploadTarget | null>(null);
   const coverUpload = useBoardCoverUpload();
 
-  const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
+  const [selectedCardIds, setSelectedCardIds] = useState<string[]>([]);
   const [focusCardId, setFocusCardId] = useState<string | null>(initialCardId ?? null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
@@ -70,10 +71,29 @@ export function BoardView({
   const [uploading, setUploading] = useState(false);
 
   const workspace = data.workspaces.find((item) => item.id === board.workspaceId);
-  const selectedCard = useMemo(
-    () => board.cards.find((card) => card.id === selectedCardId) ?? null,
-    [board.cards, selectedCardId],
+  const selectedCards = useMemo(
+    () => board.cards.filter((card) => selectedCardIds.includes(card.id)),
+    [board.cards, selectedCardIds],
   );
+  const selectedCard = useMemo(() => {
+    const primaryId = selectedCardIds[selectedCardIds.length - 1];
+    return primaryId ? board.cards.find((card) => card.id === primaryId) ?? null : null;
+  }, [board.cards, selectedCardIds]);
+
+  const selectCard = useCallback((cardId: string | null, additive = false) => {
+    setSelectedCardIds((current) => {
+      if (cardId === null) return current.length === 0 ? current : [];
+      return nextSelection(current, cardId, additive);
+    });
+  }, []);
+
+  useEffect(() => {
+    setSelectedCardIds((current) => {
+      const existing = new Set(board.cards.map((card) => card.id));
+      const next = current.filter((id) => existing.has(id));
+      return next.length === current.length ? current : next;
+    });
+  }, [board.cards]);
 
   useEffect(() => {
     if (initialCardId) setFocusCardId(initialCardId);
@@ -89,49 +109,76 @@ export function BoardView({
     dispatch({ type: 'board/update', boardId: board.id, patch: { favorite: !board.favorite } });
   };
 
-  const deleteCard = useCallback(
-    (card: Card) => {
-      const removedBoards =
-        card.type === 'board'
-          ? planNestedBoardRemoval(data, card.boardId, { boardId: board.id, cardId: card.id })
-          : [];
+  const deleteCards = useCallback(
+    (cards: Card[]) => {
+      if (cards.length === 0) return;
+      const removedBoards = Array.from(
+        new Map(
+          cards
+            .flatMap((card) =>
+              card.type === 'board'
+                ? planNestedBoardRemoval(data, card.boardId, { boardId: board.id, cardId: card.id })
+                : [],
+            )
+            .map((item) => [item.id, item]),
+        ).values(),
+      );
 
-      dispatch({ type: 'card/delete', boardId: board.id, cardId: card.id });
+      cards.forEach((card) => dispatch({ type: 'card/delete', boardId: board.id, cardId: card.id }));
       removedBoards.forEach((item) => dispatch({ type: 'board/delete', boardId: item.id }));
 
-      setSelectedCardId((current) => (current === card.id ? null : current));
+      const removedIds = new Set(cards.map((card) => card.id));
+      setSelectedCardIds((current) => current.filter((id) => !removedIds.has(id)));
 
-      const linkedBoard =
-        card.type === 'board' ? data.boards.find((item) => item.id === card.boardId) : undefined;
-      const name =
-        linkedBoard?.title ??
-        ('title' in card && card.title ? card.title : card.type === 'heading' ? card.text : 'Cartão');
+      if (cards.length === 1) {
+        const card = cards[0];
+        const linkedBoard =
+          card.type === 'board' ? data.boards.find((item) => item.id === card.boardId) : undefined;
+        const name =
+          linkedBoard?.title ??
+          ('title' in card && card.title ? card.title : card.type === 'heading' ? card.text : 'Cartão');
 
-      toast.notify(
-        removedBoards.length > 0
-          ? `Quadro “${truncate(name, 34)}” excluído da barra lateral.`
-          : `“${truncate(name, 34)}” excluído.`,
-        {
-          tone: 'info',
-          action: {
-            label: 'Desfazer',
-            onClick: () => {
-              removedBoards.forEach((item) => dispatch({ type: 'board/create', board: item }));
-              dispatch({ type: 'card/add', boardId: board.id, card });
-              setSelectedCardId(card.id);
+        toast.notify(
+          removedBoards.length > 0
+            ? `Quadro “${truncate(name, 34)}” excluído da barra lateral.`
+            : `“${truncate(name, 34)}” excluído.`,
+          {
+            tone: 'info',
+            action: {
+              label: 'Desfazer',
+              onClick: () => {
+                removedBoards.forEach((item) => dispatch({ type: 'board/create', board: item }));
+                dispatch({ type: 'card/add', boardId: board.id, card });
+                setSelectedCardIds([card.id]);
+              },
             },
           },
+        );
+        return;
+      }
+
+      toast.notify(`${cards.length} cartões excluídos.`, {
+        tone: 'info',
+        action: {
+          label: 'Desfazer',
+          onClick: () => {
+            removedBoards.forEach((item) => dispatch({ type: 'board/create', board: item }));
+            cards.forEach((card) => dispatch({ type: 'card/add', boardId: board.id, card }));
+            setSelectedCardIds(cards.map((card) => card.id));
+          },
         },
-      );
+      });
     },
     [board.id, data, dispatch, toast],
   );
+
+  const deleteCard = useCallback((card: Card) => deleteCards([card]), [deleteCards]);
 
   const duplicateCard = useCallback(
     (card: Card) => {
       const copy = cloneCard(card, { x: card.x + 28, y: card.y + 28 });
       dispatch({ type: 'card/duplicate', boardId: board.id, card: copy });
-      setSelectedCardId(copy.id);
+      setSelectedCardIds([copy.id]);
       setFocusCardId(copy.id);
     },
     [board.id, dispatch],
@@ -165,7 +212,7 @@ export function BoardView({
             transparent: processed.transparent,
           };
           dispatch({ type: 'card/add', boardId: board.id, card });
-          setSelectedCardId(card.id);
+          setSelectedCardIds([card.id]);
           setFocusCardId(card.id);
           toast.notify('Imagem adicionada ao quadro.', { tone: 'success' });
         }
@@ -224,7 +271,7 @@ export function BoardView({
           boardId: nested.id,
         } as Card;
         dispatch({ type: 'card/add', boardId: board.id, card });
-        setSelectedCardId(card.id);
+        setSelectedCardIds([card.id]);
         setFocusCardId(card.id);
         toast.notify('Quadro aninhado criado.', {
           tone: 'success',
@@ -235,7 +282,7 @@ export function BoardView({
 
       const card = makeCard(type, position);
       dispatch({ type: 'card/add', boardId: board.id, card });
-      setSelectedCardId(card.id);
+      setSelectedCardIds([card.id]);
       setFocusCardId(card.id);
     },
     [board.cards, board.folderId, board.id, board.workspaceId, dispatch, onOpenBoard, requestImageUpload, toast],
@@ -358,7 +405,7 @@ export function BoardView({
           void exitPresenting();
           return;
         }
-        if (!typing) setSelectedCardId(null);
+        if (!typing) selectCard(null);
         return;
       }
 
@@ -389,26 +436,28 @@ export function BoardView({
         return;
       }
 
-      if (selectedCard && event.key.startsWith('Arrow')) {
+      if (selectedCards.length > 0 && event.key.startsWith('Arrow')) {
         event.preventDefault();
         const step = event.shiftKey ? 32 : 8;
         const dx = event.key === 'ArrowLeft' ? -step : event.key === 'ArrowRight' ? step : 0;
         const dy = event.key === 'ArrowUp' ? -step : event.key === 'ArrowDown' ? step : 0;
+        const delta = clampGroupDelta(selectedCards, dx, dy, 1);
+        if (delta.dx === 0 && delta.dy === 0) return;
         dispatch({
-          type: 'card/update',
+          type: 'card/move-many',
           boardId: board.id,
-          cardId: selectedCard.id,
-          patch: {
-            x: Math.max(0, selectedCard.x + dx),
-            y: Math.max(0, selectedCard.y + dy),
-          },
+          positions: selectedCards.map((card) => ({
+            cardId: card.id,
+            x: card.x + delta.dx,
+            y: card.y + delta.dy,
+          })),
         });
         return;
       }
 
-      if ((event.key === 'Delete' || event.key === 'Backspace') && selectedCard) {
+      if ((event.key === 'Delete' || event.key === 'Backspace') && selectedCards.length > 0) {
         event.preventDefault();
-        deleteCard(selectedCard);
+        deleteCards(selectedCards);
         return;
       }
 
@@ -452,12 +501,15 @@ export function BoardView({
     addCard,
     board.id,
     deleteCard,
+    deleteCards,
     duplicateCard,
     exitPresenting,
     onOpenBoard,
     onOpenShortcuts,
     presenting,
+    selectCard,
     selectedCard,
+    selectedCards,
     dispatch,
   ]);
 
@@ -530,8 +582,8 @@ export function BoardView({
         <Canvas
           ref={canvasRef}
           board={board}
-          selectedCardId={selectedCardId}
-          onSelectCard={setSelectedCardId}
+          selectedCardIds={selectedCardIds}
+          onSelectCard={selectCard}
           onDuplicateCard={duplicateCard}
           onDeleteCard={deleteCard}
           onOpenBoard={onOpenBoard}

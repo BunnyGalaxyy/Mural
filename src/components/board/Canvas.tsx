@@ -10,6 +10,7 @@ import {
 } from 'react';
 import type { Board, Card, CardType } from '../../types';
 import { useApp } from '../../state/store';
+import { clampGroupDelta, type CardOrigin } from '../../utils/selection';
 import { Icon } from '../icons';
 import { IconButton } from '../ui/IconButton';
 import { Button } from '../ui/Button';
@@ -25,8 +26,8 @@ export interface CanvasHandle {
 
 interface CanvasProps {
   board: Board;
-  selectedCardId: string | null;
-  onSelectCard: (cardId: string | null) => void;
+  selectedCardIds: string[];
+  onSelectCard: (cardId: string | null, additive?: boolean) => void;
   onDuplicateCard: (card: Card) => void;
   onDeleteCard: (card: Card) => void;
   onOpenBoard: (boardId: string) => void;
@@ -39,25 +40,24 @@ interface CanvasProps {
   onFocusHandled?: () => void;
 }
 
-interface Preview {
-  cardId: string;
-  x: number;
-  y: number;
-  width: number;
-  height: number | null;
+interface PreviewPatch {
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number | null;
 }
 
 interface Interaction {
   kind: 'move' | 'resize';
   cardId: string;
+  cardIds: string[];
   startClientX: number;
   startClientY: number;
-  originX: number;
-  originY: number;
+  origins: Record<string, CardOrigin>;
   originWidth: number;
   originHeight: number;
-  lastX: number;
-  lastY: number;
+  lastDx: number;
+  lastDy: number;
   lastWidth: number;
   lastHeight: number;
   zoom: number;
@@ -73,7 +73,7 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
   {
     board,
-    selectedCardId,
+    selectedCardIds,
     onSelectCard,
     onDuplicateCard,
     onDeleteCard,
@@ -94,8 +94,8 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
   const [zoom, setZoom] = useState(1);
   const zoomRef = useRef(1);
   const [heights, setHeights] = useState<Record<string, number>>({});
-  const [preview, setPreview] = useState<Preview | null>(null);
-  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [previews, setPreviews] = useState<Record<string, PreviewPatch>>({});
+  const [draggingIds, setDraggingIds] = useState<string[]>([]);
   const [resizingId, setResizingId] = useState<string | null>(null);
   const [panning, setPanning] = useState(false);
   const [hoverFile, setHoverFile] = useState(false);
@@ -216,37 +216,52 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
       event.preventDefault();
       event.stopPropagation();
       cleanupRef.current?.();
-      onSelectCard(card.id);
+
+      const movingSelection = kind === 'move' && selectedCardIds.includes(card.id);
+      if (!movingSelection) onSelectCard(card.id);
+
+      const cardIds =
+        kind === 'move'
+          ? movingSelection && selectedCardIds.length > 0
+            ? selectedCardIds
+            : [card.id]
+          : [card.id];
+
+      const origins: Record<string, CardOrigin> = {};
+      for (const id of cardIds) {
+        const source = id === card.id ? card : board.cards.find((item) => item.id === id);
+        if (source) origins[id] = { x: source.x, y: source.y };
+      }
+      const activeIds = Object.keys(origins);
 
       const originWidth = card.width;
       const originHeight = card.height ?? heights[card.id] ?? 220;
       const interaction: Interaction = {
         kind,
         cardId: card.id,
+        cardIds: activeIds,
         startClientX: event.clientX,
         startClientY: event.clientY,
-        originX: card.x,
-        originY: card.y,
+        origins,
         originWidth,
         originHeight,
-        lastX: card.x,
-        lastY: card.y,
+        lastDx: 0,
+        lastDy: 0,
         lastWidth: originWidth,
         lastHeight: originHeight,
         zoom: zoomRef.current,
       };
       interactionRef.current = interaction;
 
-      if (kind === 'move') setDraggingId(card.id);
-      else setResizingId(card.id);
-
-      setPreview({
-        cardId: card.id,
-        x: card.x,
-        y: card.y,
-        width: originWidth,
-        height: card.height,
-      });
+      if (kind === 'move') {
+        setDraggingIds(activeIds);
+        setPreviews(
+          Object.fromEntries(activeIds.map((id) => [id, { ...origins[id] }])),
+        );
+      } else {
+        setResizingId(card.id);
+        setPreviews({ [card.id]: { width: originWidth, height: card.height } });
+      }
 
       const onPointerMove = (moveEvent: PointerEvent) => {
         const active = interactionRef.current;
@@ -255,21 +270,24 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
         const dy = (moveEvent.clientY - active.startClientY) / active.zoom;
 
         if (active.kind === 'move') {
-          const nextX = Math.max(0, Math.round((active.originX + dx) / 4) * 4);
-          const nextY = Math.max(0, Math.round((active.originY + dy) / 4) * 4);
-          active.lastX = nextX;
-          active.lastY = nextY;
-          setPreview((current) =>
-            current ? { ...current, x: nextX, y: nextY } : current,
+          const delta = clampGroupDelta(Object.values(active.origins), dx, dy);
+          if (delta.dx === active.lastDx && delta.dy === active.lastDy) return;
+          active.lastDx = delta.dx;
+          active.lastDy = delta.dy;
+          setPreviews(
+            Object.fromEntries(
+              Object.entries(active.origins).map(([id, origin]) => [
+                id,
+                { x: origin.x + delta.dx, y: origin.y + delta.dy },
+              ]),
+            ),
           );
         } else {
           const nextWidth = clamp(Math.round((active.originWidth + dx) / 4) * 4, MIN_WIDTH, MAX_WIDTH);
           const nextHeight = clamp(Math.round((active.originHeight + dy) / 4) * 4, 120, 900);
           active.lastWidth = nextWidth;
           active.lastHeight = nextHeight;
-          setPreview((current) =>
-            current ? { ...current, width: nextWidth, height: nextHeight } : current,
-          );
+          setPreviews({ [active.cardId]: { width: nextWidth, height: nextHeight } });
         }
       };
 
@@ -281,17 +299,24 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
 
         const active = interactionRef.current;
         interactionRef.current = null;
-        setPreview(null);
-        setDraggingId(null);
+        setPreviews({});
+        setDraggingIds([]);
         setResizingId(null);
 
         if (!active) return;
         if (active.kind === 'move') {
+          if (active.lastDx === 0 && active.lastDy === 0) {
+            if (active.cardIds.length > 1) onSelectCard(active.cardId);
+            return;
+          }
           dispatch({
-            type: 'card/update',
+            type: 'card/move-many',
             boardId: board.id,
-            cardId: active.cardId,
-            patch: { x: active.lastX, y: active.lastY },
+            positions: active.cardIds.map((id) => ({
+              cardId: id,
+              x: active.origins[id].x + active.lastDx,
+              y: active.origins[id].y + active.lastDy,
+            })),
           });
         } else {
           dispatch({
@@ -312,7 +337,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
         window.removeEventListener('pointercancel', finish);
       };
     },
-    [board.id, dispatch, heights, onSelectCard],
+    [board.cards, board.id, dispatch, heights, onSelectCard, selectedCardIds],
   );
 
   const startPan = useCallback(
@@ -429,25 +454,23 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
             <div className="canvas-surface__grid" aria-hidden="true" />
 
             {board.cards.map((card) => {
-              const currentPreview = preview?.cardId === card.id ? preview : null;
+              const currentPreview = previews[card.id];
               const displayCard = currentPreview
-                ? ({
-                    ...card,
-                    x: currentPreview.x,
-                    y: currentPreview.y,
-                    width: currentPreview.width,
-                    height: currentPreview.height,
-                  } as Card)
+                ? ({ ...card, ...currentPreview } as Card)
                 : card;
+              const selected = selectedCardIds.includes(card.id);
               return (
                 <CanvasCard
                   key={card.id}
                   card={displayCard}
                   boardId={board.id}
-                  selected={selectedCardId === card.id}
-                  dragging={draggingId === card.id}
+                  selected={selected}
+                  dragging={draggingIds.includes(card.id)}
                   resizing={resizingId === card.id}
-                  onSelect={() => onSelectCard(card.id)}
+                  onSelect={(additive = false) => onSelectCard(card.id, additive)}
+                  onFocusSelect={() => {
+                    if (!selected) onSelectCard(card.id);
+                  }}
                   onStartMove={(event) => startInteraction(event, displayCard, 'move')}
                   onStartResize={(event) => startInteraction(event, displayCard, 'resize')}
                   onDuplicate={() => onDuplicateCard(card)}

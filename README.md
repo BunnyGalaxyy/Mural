@@ -82,6 +82,7 @@ Observações:
 
 ### Quadro e cartões
 - Canvas livre com arraste, redimensionamento, pan e zoom (inclusive `Ctrl`/`⌘` + scroll).
+- Seleção múltipla: segure `Shift` e clique nos cartões para adicionar ou remover itens da seleção; arraste qualquer um deles para mover o grupo inteiro sem perder o espaçamento.
 - Cartões:
   - **Nota:** título e texto com edição inline. Título e corpo aceitam **negrito**, *itálico* e troca de fonte no trecho selecionado.
   - **Lista:** adicionar, concluir, editar, remover e reordenar itens (por arraste ou botões).
@@ -90,7 +91,7 @@ Observações:
   - **Imagem:** upload local, arrastar e soltar, substituição e tratamento de falha de carregamento. A barra do cartão alterna entre cantos arredondados e retos. PNG, WEBP e GIF com transparência mantêm o fundo transparente no quadro, sem fundo branco.
   - **Cor:** bloco de cor com seletor nativo, paleta de sugestões e nome opcional.
   - **Quadro aninhado:** abre outro quadro e mostra a capa (foto/GIF ou prévia gerada) com o nome abaixo. Ao excluir o cartão, o quadro também sai da barra lateral (com **Desfazer**), a menos que outro cartão ainda o referencie.
-- Duplicação e exclusão de cartões, com possibilidade de desfazer a exclusão pela notificação.
+- Duplicação e exclusão de cartões, com possibilidade de desfazer a exclusão pela notificação. Com vários cartões selecionados, a exclusão e o desfazer tratam o grupo de uma vez.
 - Posicionamento automático de novos cartões para evitar sobreposição.
 - Modo de visualização em tela cheia.
 - Exportação de quadro em JSON e cópia do link direto.
@@ -128,13 +129,14 @@ Observações:
 | `B` | Criar quadro aninhado |
 | `C` | Novo bloco de cor |
 | `F` | Modo de visualização |
-| Setas | Mover o cartão selecionado |
+| Setas | Mover o cartão ou o grupo selecionado |
 | `Shift` + setas | Mover em passos maiores |
+| `Shift` + clique | Adicionar ou remover cartão da seleção |
 | `Alt` + setas | Redimensionar o cartão |
 | `Ctrl`/`⌘ + D` | Duplicar o cartão selecionado |
 | `Ctrl`/`⌘ + B` | Negrito no texto em edição |
 | `Ctrl`/`⌘ + I` | Itálico no texto em edição |
-| `Delete`/`Backspace` | Excluir o cartão selecionado |
+| `Delete`/`Backspace` | Excluir os cartões selecionados |
 | `Enter` | Abrir quadro/link selecionado |
 | `?` | Abrir a lista de atalhos |
 | `Esc` | Fechar diálogo ou limpar seleção |
@@ -211,6 +213,7 @@ Os testes automatizados cobrem lógica de domínio, não a interface:
 - remoção em cascata de quadros aninhados sem apagar quadros ainda referenciados;
 - migração de imagens e capas para o IndexedDB, deduplicação, coleta de referências e limpeza de órfãs;
 - posicionamento livre de cartões;
+- alternância da seleção múltipla com Shift e movimento de vários cartões em um único passo, com limites do quadro;
 - parsing e serialização de rotas;
 - integridade dos dados de demonstração e do espaço vazio.
 
@@ -222,16 +225,17 @@ npm test
 
 1. Crie um quadro, renomeie-o, altere a cor e recarregue a página.
 2. Adicione uma nota, edite o texto, selecione apenas uma palavra e troque a fonte pela barra do cartão; confirme que o restante do texto mantém a fonte, arraste, redimensione e recarregue.
-3. Crie uma lista, adicione itens, conclua um item, reordene por arraste e pelos botões.
-4. Envie uma imagem PNG/JPG, substitua-a e tente um arquivo `.txt` para ver o erro.
-5. Crie um quadro aninhado, adicione uma foto/GIF como capa pelo cartão e abra-o; exclua o quadro pai/aninhado para validar referências.
-6. Adicione um bloco de cor, troque a cor pelo seletor e pela paleta, dê um nome e recarregue.
-7. Pesquise por um cartão em `Ctrl`/`⌘ + K` e abra o resultado.
-8. Teste favoritos, ordenação, grade/lista e sidebar recolhida.
-9. Use `Tab` para percorrer a interface e confirme foco visível; abra diálogos e teste `Esc` e ciclo de foco.
-10. Exclua um cartão e use **Desfazer** na notificação.
-11. Abra o avatar no canto superior direito, adicione uma foto de perfil, edite o nome e confirme que ambos persistem.
-12. Use **Reiniciar dados locais** para restaurar a demonstração ou esvaziar o espaço.
+3. Segure `Shift`, clique em dois ou três cartões, arraste um deles e confirme que o grupo se move junto; use as setas, exclua o grupo e teste **Desfazer**.
+4. Crie uma lista, adicione itens, conclua um item, reordene por arraste e pelos botões.
+5. Envie uma imagem PNG/JPG, substitua-a e tente um arquivo `.txt` para ver o erro.
+6. Crie um quadro aninhado, adicione uma foto/GIF como capa pelo cartão e abra-o; exclua o quadro pai/aninhado para validar referências.
+7. Adicione um bloco de cor, troque a cor pelo seletor e pela paleta, dê um nome e recarregue.
+8. Pesquise por um cartão em `Ctrl`/`⌘ + K` e abra o resultado.
+9. Teste favoritos, ordenação, grade/lista e sidebar recolhida.
+10. Use `Tab` para percorrer a interface e confirme foco visível; abra diálogos e teste `Esc` e ciclo de foco.
+11. Exclua um cartão e use **Desfazer** na notificação.
+12. Abra o avatar no canto superior direito, adicione uma foto de perfil, edite o nome e confirme que ambos persistem.
+13. Use **Reiniciar dados locais** para restaurar a demonstração ou esvaziar o espaço.
 
 ## Limitações conhecidas
 

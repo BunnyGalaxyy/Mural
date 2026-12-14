@@ -97,6 +97,47 @@ describe('appReducer', () => {
     expect(next.boards.some((item) => item.id === 'hacked')).toBe(false);
   });
 
+  it('moves several cards in a single reducer step', () => {
+    const data = createSeedData();
+    const board = data.boards.find((item) => item.id === 'board_aurora');
+    if (!board) throw new Error('Quadro de teste inválido');
+    const [first, second] = board.cards;
+    const untouched = board.cards[2];
+    if (!first || !second || !untouched) throw new Error('Cartões insuficientes no seed');
+
+    const next = appReducer(data, {
+      type: 'card/move-many',
+      boardId: board.id,
+      positions: [
+        { cardId: first.id, x: first.x + 40, y: first.y + 24 },
+        { cardId: second.id, x: second.x + 40, y: second.y + 24 },
+      ],
+    });
+
+    const nextBoard = next.boards.find((item) => item.id === board.id);
+    const movedFirst = nextBoard?.cards.find((card) => card.id === first.id);
+    const movedSecond = nextBoard?.cards.find((card) => card.id === second.id);
+    const kept = nextBoard?.cards.find((card) => card.id === untouched.id);
+    expect(movedFirst?.x).toBe(first.x + 40);
+    expect(movedFirst?.y).toBe(first.y + 24);
+    expect(movedSecond?.x).toBe(second.x + 40);
+    expect(movedSecond?.y).toBe(second.y + 24);
+    expect(kept?.x).toBe(untouched.x);
+    expect(kept?.y).toBe(untouched.y);
+    expect(nextBoard?.updatedAt).not.toBe(board.updatedAt);
+  });
+
+  it('ignores an empty multi-card move', () => {
+    const data = createSeedData();
+    const board = data.boards[0];
+    const next = appReducer(data, {
+      type: 'card/move-many',
+      boardId: board.id,
+      positions: [],
+    });
+    expect(next).toBe(data);
+  });
+
   it('moves a board to the root through the sidebar action', () => {
     const data = createSeedData();
     const next = appReducer(data, {

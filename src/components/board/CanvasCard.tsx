@@ -19,7 +19,8 @@ interface CanvasCardProps {
   selected: boolean;
   dragging: boolean;
   resizing: boolean;
-  onSelect: () => void;
+  onSelect: (additive?: boolean) => void;
+  onFocusSelect: () => void;
   onStartMove: (event: ReactPointerEvent<HTMLElement>) => void;
   onStartResize: (event: ReactPointerEvent<HTMLElement>) => void;
   onDuplicate: () => void;
@@ -41,6 +42,7 @@ export function CanvasCard({
   dragging,
   resizing,
   onSelect,
+  onFocusSelect,
   onStartMove,
   onStartResize,
   onDuplicate,
@@ -115,12 +117,23 @@ export function CanvasCard({
       tabIndex={0}
       data-card-id={card.id}
       data-card-font={legacyFont}
-      onFocus={() => onSelect()}
+      onFocus={onFocusSelect}
       onPointerDown={(event) => {
-        onSelect();
-        if (event.button !== 0) return;
         const target = event.target as HTMLElement;
-        if (target.closest(INTERACTIVE_SELECTOR)) return;
+        const actionControl = target.closest('button, a, select, .card-resize');
+        if (event.shiftKey && !actionControl) {
+          event.preventDefault();
+          onSelect(true);
+          return;
+        }
+        if (target.closest(INTERACTIVE_SELECTOR)) {
+          onSelect(false);
+          return;
+        }
+        if (event.button !== 0) {
+          onSelect(false);
+          return;
+        }
         onStartMove(event);
       }}
     >

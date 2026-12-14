@@ -23,6 +23,11 @@ export type AppAction =
   | { type: 'board/duplicate'; board: Board }
   | { type: 'card/add'; boardId: string; card: Card }
   | { type: 'card/update'; boardId: string; cardId: string; patch: CardPatch }
+  | {
+      type: 'card/move-many';
+      boardId: string;
+      positions: Array<{ cardId: string; x: number; y: number }>;
+    }
   | { type: 'card/delete'; boardId: string; cardId: string }
   | { type: 'card/duplicate'; boardId: string; card: Card }
   | { type: 'list/add-item'; boardId: string; cardId: string; itemId: string; text?: string }
@@ -125,6 +130,20 @@ export function appReducer(data: AppData, action: AppAction): AppData {
           card.id === action.cardId ? ({ ...card, ...action.patch, updatedAt: now } as Card) : card,
         ),
       }));
+
+    case 'card/move-many': {
+      const moves = new Map(action.positions.map((position) => [position.cardId, position]));
+      if (moves.size === 0) return data;
+      return mapBoard(data, action.boardId, (board, now) => ({
+        ...board,
+        updatedAt: now,
+        cards: board.cards.map((card) => {
+          const move = moves.get(card.id);
+          if (!move) return card;
+          return { ...card, x: move.x, y: move.y, updatedAt: now } as Card;
+        }),
+      }));
+    }
 
     case 'card/delete':
       return mapBoard(data, action.boardId, (board, now) => ({
