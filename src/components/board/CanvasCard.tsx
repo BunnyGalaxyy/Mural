@@ -23,6 +23,7 @@ interface CanvasCardProps {
   onDuplicate: () => void;
   onDelete: () => void;
   onUploadImage: (cardId: string) => void;
+  onToggleRounded: () => void;
   onDropImage: (file: File, cardId: string) => void;
   onOpenBoard: (boardId: string) => void;
   onUploadBoardCover: (boardId: string) => void;
@@ -43,6 +44,7 @@ export function CanvasCard({
   onDuplicate,
   onDelete,
   onUploadImage,
+  onToggleRounded,
   onDropImage,
   onOpenBoard,
   onUploadBoardCover,
@@ -52,6 +54,7 @@ export function CanvasCard({
   const formatRef = useRef<RichTextHandle>(null);
   const [format, setFormat] = useState<RichTextFormatState>({ bold: false, italic: false });
   const canFormat = card.type === 'note' || card.type === 'heading';
+  const rounded = card.type === 'image' ? card.rounded !== false : true;
 
   useEffect(() => {
     const element = ref.current;
@@ -95,7 +98,7 @@ export function CanvasCard({
         dragging ? 'is-dragging' : ''
       } ${resizing ? 'is-resizing' : ''} ${card.height ? 'has-fixed-height' : 'has-auto-height'} ${
         card.type === 'image' && card.transparent ? 'is-transparent-image' : ''
-      }`.trim()}
+      } ${card.type === 'image' && card.rounded === false ? 'has-square-corners' : ''}`.trim()}
       style={style}
       role="group"
       aria-label={label}
@@ -156,15 +159,27 @@ export function CanvasCard({
           </>
         )}
         {card.type === 'image' && (
-          <button
-            type="button"
-            className="card-toolbar__btn"
-            aria-label="Substituir imagem"
-            title="Substituir imagem"
-            onClick={() => onUploadImage(card.id)}
-          >
-            <Icon name="upload" size={14} />
-          </button>
+          <>
+            <button
+              type="button"
+              className={`card-toolbar__btn ${rounded ? 'is-active' : ''}`.trim()}
+              aria-label="Bordas arredondadas"
+              aria-pressed={rounded}
+              title={rounded ? 'Bordas arredondadas ligadas' : 'Bordas arredondadas desligadas'}
+              onClick={onToggleRounded}
+            >
+              <Icon name={rounded ? 'corners-rounded' : 'corners-square'} size={14} />
+            </button>
+            <button
+              type="button"
+              className="card-toolbar__btn"
+              aria-label="Substituir imagem"
+              title="Substituir imagem"
+              onClick={() => onUploadImage(card.id)}
+            >
+              <Icon name="upload" size={14} />
+            </button>
+          </>
         )}
         <button
           type="button"

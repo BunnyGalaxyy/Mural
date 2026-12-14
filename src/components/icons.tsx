@@ -52,7 +52,9 @@ export type IconName =
   | 'layers'
   | 'palette'
   | 'maximize'
-  | 'user';
+  | 'user'
+  | 'corners-rounded'
+  | 'corners-square';
 
 const icons: Record<IconName, ReactNode> = {
   home: (
@@ -299,6 +301,18 @@ const icons: Record<IconName, ReactNode> = {
     <>
       <circle cx="12" cy="8" r="3.6" />
       <path d="M4.8 20a7.2 7.2 0 0 1 14.4 0" />
+    </>
+  ),
+  'corners-rounded': (
+    <>
+      <path d="M4.5 19.5v-9a6 6 0 0 1 6-6h9" />
+      <path d="M4.5 15h3M9 19.5v-3" />
+    </>
+  ),
+  'corners-square': (
+    <>
+      <path d="M4.5 19.5v-15h15" />
+      <path d="M4.5 15h3M9 19.5v-3" />
     </>
   ),
 };

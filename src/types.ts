@@ -69,8 +69,10 @@ export interface ImageCard extends CardBase {
   /** Data URL (or regular URL) of the image. */
   src: string;
   alt: string;
-  /** When true, the card has no background so PNG transparency shows through. */
+  /** When true, the card has no background so PNG/GIF transparency shows through. */
   transparent?: boolean;
+  /** Rounded corners are on by default; set to false for a square image. */
+  rounded?: boolean;
 }
 
 export interface BoardCard extends CardBase {
@@ -152,6 +154,7 @@ export interface CardPatch {
   src?: string;
   alt?: string;
   transparent?: boolean;
+  rounded?: boolean;
   items?: ListItem[];
   boardId?: string;
   color?: string;

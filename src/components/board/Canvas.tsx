@@ -112,6 +112,19 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     });
   }, []);
 
+  const toggleRoundedCorners = useCallback(
+    (card: Card) => {
+      if (card.type !== 'image') return;
+      dispatch({
+        type: 'card/update',
+        boardId: board.id,
+        cardId: card.id,
+        patch: { rounded: card.rounded === false },
+      });
+    },
+    [board.id, dispatch],
+  );
+
   const cardBottom = useCallback(
     (card: Card) => card.y + (card.height ?? heights[card.id] ?? 240),
     [heights],
@@ -440,6 +453,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
                   onDuplicate={() => onDuplicateCard(card)}
                   onDelete={() => onDeleteCard(card)}
                   onUploadImage={onUploadImage}
+                  onToggleRounded={() => toggleRoundedCorners(card)}
                   onDropImage={onDropFileOnCard}
                   onOpenBoard={onOpenBoard}
                   onUploadBoardCover={onUploadBoardCover}

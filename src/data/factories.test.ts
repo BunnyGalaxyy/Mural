@@ -76,6 +76,17 @@ describe('board factory', () => {
     expect(card.width).toBeGreaterThan(0);
     expect(card.height).toBeGreaterThan(0);
   });
+
+  it('creates image cards with rounded corners by default and preserves the choice when cloned', () => {
+    const card = makeCard('image', { x: 0, y: 0 });
+    if (card.type !== 'image') throw new Error('Cartão de imagem inválido');
+    expect(card.rounded).toBe(true);
+    expect(card.transparent).toBe(false);
+
+    const square = cloneCard({ ...card, rounded: false, src: 'mural-image:img_test' });
+    if (square.type !== 'image') throw new Error('Clone de imagem inválido');
+    expect(square.rounded).toBe(false);
+  });
 });
 
 describe('layout helper', () => {

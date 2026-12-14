@@ -87,7 +87,7 @@ Observações:
   - **Lista:** adicionar, concluir, editar, remover e reordenar itens (por arraste ou botões).
   - **Título:** tipografia editorial para seções do quadro, com **negrito** e *itálico*.
   - **Link:** validação de endereço e atalho para abrir em nova aba.
-  - **Imagem:** upload local, arrastar e soltar, substituição e tratamento de falha de carregamento. PNG/WEBP com transparência mantêm o fundo transparente no quadro, sem fundo branco.
+  - **Imagem:** upload local, arrastar e soltar, substituição e tratamento de falha de carregamento. A barra do cartão alterna entre cantos arredondados e retos. PNG, WEBP e GIF com transparência mantêm o fundo transparente no quadro, sem fundo branco.
   - **Cor:** bloco de cor com seletor nativo, paleta de sugestões e nome opcional.
   - **Quadro aninhado:** abre outro quadro e mostra a capa (foto/GIF ou prévia gerada) com o nome abaixo. Ao excluir o cartão, o quadro também sai da barra lateral (com **Desfazer**), a menos que outro cartão ainda o referencie.
 - Duplicação e exclusão de cartões, com possibilidade de desfazer a exclusão pela notificação.

@@ -39,7 +39,15 @@ export function makeCard(type: CardType, position: CardGeometry, now = new Date(
     case 'link':
       return { ...base, type, width: position.width ?? 300, url: '', title: 'Novo link', description: '' };
     case 'image':
-      return { ...base, type, width: position.width ?? 320, src: '', alt: '', transparent: false };
+      return {
+        ...base,
+        type,
+        width: position.width ?? 320,
+        src: '',
+        alt: '',
+        transparent: false,
+        rounded: true,
+      };
     case 'board':
       return { ...base, type, width: position.width ?? 240, height: position.height ?? 132, boardId: '' };
     case 'color':

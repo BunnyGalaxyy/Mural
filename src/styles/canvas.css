@@ -198,7 +198,7 @@
   background: var(--bg-card-hover);
 }
 
-/* Transparent PNGs keep the canvas visible behind the image. */
+/* Transparent PNGs and GIFs keep the canvas visible behind the image. */
 .canvas-card.is-transparent-image {
   background: transparent;
   border-color: transparent;
@@ -405,7 +405,7 @@
   font-family: var(--font-ui);
 }
 
-.card-toolbar__btn--format.is-active {
+.card-toolbar__btn.is-active {
   background: rgba(139, 164, 247, 0.22);
   color: #dbe3ff;
 }
@@ -812,6 +812,13 @@
   overflow: hidden;
   background: #1d2024;
   border-radius: 9px;
+}
+
+/* Opt-out of the rounded frame for a clean, square image. */
+.canvas-card--image.has-square-corners,
+.canvas-card--image.has-square-corners .canvas-card__content,
+.canvas-card--image.has-square-corners .image-card__frame {
+  border-radius: 0;
 }
 
 .canvas-card.is-transparent-image .image-card__frame {

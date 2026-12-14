@@ -94,7 +94,7 @@ function readAsDataUrl(file: File): Promise<string> {
   });
 }
 
-function loadImageElement(file: File): Promise<HTMLImageElement> {
+function loadImageElement(file: Blob): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const image = new Image();
@@ -108,6 +108,31 @@ function loadImageElement(file: File): Promise<HTMLImageElement> {
     };
     image.src = url;
   });
+}
+
+/**
+ * Samples the decoded first frame to detect alpha. Used for GIFs, which are
+ * stored as-is to keep their animation instead of being re-encoded.
+ */
+async function detectImageTransparency(blob: Blob): Promise<boolean> {
+  let image: HTMLImageElement;
+  try {
+    image = await loadImageElement(blob);
+  } catch {
+    return false;
+  }
+  if (!image.naturalWidth || !image.naturalHeight) return false;
+
+  const scale = Math.min(1, 512 / Math.max(image.naturalWidth, image.naturalHeight));
+  const width = Math.max(1, Math.round(image.naturalWidth * scale));
+  const height = Math.max(1, Math.round(image.naturalHeight * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+  if (!context) return false;
+  context.drawImage(image, 0, 0, width, height);
+  return hasTransparentPixels(context, width, height);
 }
 
 /**
@@ -129,8 +154,18 @@ export async function processImageFile(file: File): Promise<ProcessedImage> {
     if (file.size > MAX_GIF_BYTES) {
       throw new Error('GIFs animados devem ter no máximo 1,5 MB. Tente um arquivo menor.');
     }
-    const preview = await readAsDataUrl(file);
-    return { preview, blob: file, alt: file.name.replace(/\.[^.]+$/, ''), width: 0, height: 0, transparent: false };
+    const [preview, transparent] = await Promise.all([
+      readAsDataUrl(file),
+      detectImageTransparency(file),
+    ]);
+    return {
+      preview,
+      blob: file,
+      alt: file.name.replace(/\.[^.]+$/, ''),
+      width: 0,
+      height: 0,
+      transparent,
+    };
   }
 
   let image: HTMLImageElement;
