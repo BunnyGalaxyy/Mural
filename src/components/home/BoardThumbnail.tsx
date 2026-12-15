@@ -1,5 +1,6 @@
 import type { Board } from '../../types';
 import { resolveImageSrc } from '../../data/imageStore';
+import { normalizeRotation } from '../../utils/rotation';
 
 function previewHeight(card: Board['cards'][number]): number {
   if (card.height) return card.height;
@@ -42,11 +43,13 @@ export function BoardThumbnail({ board }: { board: Board }) {
         <div className="board-thumb__canvas">
           {cards.map((card) => {
             const height = previewHeight(card);
+            const rotation = card.type === 'image' ? normalizeRotation(card.rotation ?? 0) : 0;
             const style = {
               left: `${(card.x / extentX) * 100}%`,
               top: `${(card.y / extentY) * 100}%`,
               width: `${(card.width / extentX) * 100}%`,
               height: `${(height / extentY) * 100}%`,
+              ...(rotation ? { transform: `rotate(${rotation}deg)` } : {}),
             };
             if (card.type === 'image' && card.src) {
               const src = resolveImageSrc(card.src);

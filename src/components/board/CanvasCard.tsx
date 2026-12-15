@@ -1,7 +1,15 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import type { Card } from '../../types';
 import { cardLabel } from '../../data/cardFactory';
 import { CARD_FONTS } from '../../data/cardFonts';
+import { normalizeRotation } from '../../utils/rotation';
 import { Icon } from '../icons';
 import { Menu } from '../ui/Menu';
 import type { RichTextFormatState, RichTextHandle } from './RichText';
@@ -19,10 +27,13 @@ interface CanvasCardProps {
   selected: boolean;
   dragging: boolean;
   resizing: boolean;
+  rotating: boolean;
   onSelect: (additive?: boolean) => void;
   onFocusSelect: () => void;
   onStartMove: (event: ReactPointerEvent<HTMLElement>) => void;
   onStartResize: (event: ReactPointerEvent<HTMLElement>) => void;
+  onStartRotate: (event: ReactPointerEvent<HTMLElement>) => void;
+  onSetRotation: (rotation: number) => void;
   onDuplicate: () => void;
   onDelete: () => void;
   onUploadImage: (cardId: string) => void;
@@ -41,10 +52,13 @@ export function CanvasCard({
   selected,
   dragging,
   resizing,
+  rotating,
   onSelect,
   onFocusSelect,
   onStartMove,
   onStartResize,
+  onStartRotate,
+  onSetRotation,
   onDuplicate,
   onDelete,
   onUploadImage,
@@ -63,6 +77,7 @@ export function CanvasCard({
   });
   const canFormat = card.type === 'note' || card.type === 'heading';
   const rounded = card.type === 'image' ? card.rounded !== false : true;
+  const rotation = card.type === 'image' ? normalizeRotation(card.rotation ?? 0) : 0;
   // Legacy per-card font, kept as the base for data created by the previous build.
   const legacyFont =
     card.type === 'note' || card.type === 'heading' ? card.font : undefined;
@@ -88,11 +103,37 @@ export function CanvasCard({
     };
   }, [card.id, onMeasure]);
 
+  // Keeps the toolbar anchored to the card's unrotated top-left corner: the
+  // counter-rotation pivots around the card center, so it cancels the card's
+  // own rotation and the toolbar never orbits off screen.
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+
+    const update = () => {
+      element.style.setProperty(
+        '--card-rotation-origin',
+        `${element.offsetWidth / 2}px ${element.offsetHeight / 2 + 33}px`,
+      );
+    };
+
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
   const style: CSSProperties = {
     left: card.x,
     top: card.y,
     width: card.width,
     ...(card.height ? { height: card.height } : {}),
+    ...(rotation
+      ? {
+          transform: `rotate(${rotation}deg)`,
+          ['--card-counter-rotation' as string]: `${-rotation}deg`,
+        }
+      : {}),
   };
 
   const label = `${cardLabel(card.type)}${
@@ -108,7 +149,9 @@ export function CanvasCard({
       ref={ref}
       className={`canvas-card canvas-card--${card.type} ${selected ? 'is-selected' : ''} ${
         dragging ? 'is-dragging' : ''
-      } ${resizing ? 'is-resizing' : ''} ${card.height ? 'has-fixed-height' : 'has-auto-height'} ${
+      } ${resizing ? 'is-resizing' : ''} ${rotating ? 'is-rotating' : ''} ${
+        card.height ? 'has-fixed-height' : 'has-auto-height'
+      } ${
         card.type === 'image' && card.transparent ? 'is-transparent-image' : ''
       } ${card.type === 'image' && card.rounded === false ? 'has-square-corners' : ''}`.trim()}
       style={style}
@@ -208,6 +251,19 @@ export function CanvasCard({
             >
               <Icon name={rounded ? 'corners-rounded' : 'corners-square'} size={14} />
             </button>
+            <Menu
+              items={[0, 90, 180, 270].map((angle) => ({
+                label: `${angle}°`,
+                checked: rotation === angle,
+                onSelect: () => onSetRotation(angle),
+              }))}
+              triggerLabel={`Rotação: ${Math.round(rotation)}°`}
+              icon="rotate"
+              align="start"
+              className="card-toolbar__menu"
+              panelClassName="card-rotation-menu"
+              portal
+            />
             <button
               type="button"
               className="card-toolbar__btn"
@@ -270,6 +326,25 @@ export function CanvasCard({
         )}
         {card.type === 'color' && <ColorCard card={card} boardId={boardId} />}
       </div>
+
+      {card.type === 'image' && (
+        <button
+          type="button"
+          className="card-rotate"
+          aria-label={`Girar imagem (${Math.round(rotation)}°)`}
+          title={`Arraste para girar · ${Math.round(rotation)}° · Shift trava em 15°`}
+          onPointerDown={onStartRotate}
+          onKeyDown={(event) => {
+            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+            event.preventDefault();
+            event.stopPropagation();
+            const step = event.shiftKey ? 15 : 1;
+            onSetRotation(normalizeRotation(rotation + (event.key === 'ArrowRight' ? step : -step)));
+          }}
+        >
+          <Icon name="rotate" size={12} />
+        </button>
+      )}
 
       <button
         type="button"

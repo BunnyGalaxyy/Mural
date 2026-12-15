@@ -82,10 +82,12 @@ describe('board factory', () => {
     if (card.type !== 'image') throw new Error('Cartão de imagem inválido');
     expect(card.rounded).toBe(true);
     expect(card.transparent).toBe(false);
+    expect(card.rotation).toBe(0);
 
-    const square = cloneCard({ ...card, rounded: false, src: 'mural-image:img_test' });
+    const square = cloneCard({ ...card, rounded: false, src: 'mural-image:img_test', rotation: 45 });
     if (square.type !== 'image') throw new Error('Clone de imagem inválido');
     expect(square.rounded).toBe(false);
+    expect(square.rotation).toBe(45);
   });
 
   it('starts notes and headings on the default font and preserves a chosen font when cloned', () => {

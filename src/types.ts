@@ -95,6 +95,8 @@ export interface ImageCard extends CardBase {
   transparent?: boolean;
   /** Rounded corners are on by default; set to false for a square image. */
   rounded?: boolean;
+  /** Rotation in degrees (0–359), applied around the card center. */
+  rotation?: number;
 }
 
 export interface BoardCard extends CardBase {
@@ -179,6 +181,8 @@ export interface CardPatch {
   alt?: string;
   transparent?: boolean;
   rounded?: boolean;
+  /** Rotation in degrees for image cards. */
+  rotation?: number;
   items?: ListItem[];
   boardId?: string;
   color?: string;

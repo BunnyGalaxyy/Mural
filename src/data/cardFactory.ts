@@ -47,6 +47,7 @@ export function makeCard(type: CardType, position: CardGeometry, now = new Date(
         alt: '',
         transparent: false,
         rounded: true,
+        rotation: 0,
       };
     case 'board':
       return { ...base, type, width: position.width ?? 240, height: position.height ?? 132, boardId: '' };

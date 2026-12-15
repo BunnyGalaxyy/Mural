@@ -88,7 +88,7 @@ Observações:
   - **Lista:** adicionar, concluir, editar, remover e reordenar itens (por arraste ou botões).
   - **Título:** tipografia editorial para seções do quadro, com **negrito**, *itálico* e fonte por trecho selecionado.
   - **Link:** validação de endereço e atalho para abrir em nova aba.
-  - **Imagem:** upload local, arrastar e soltar, substituição e tratamento de falha de carregamento. A barra do cartão alterna entre cantos arredondados e retos. PNG, WEBP e GIF com transparência mantêm o fundo transparente no quadro, sem fundo branco.
+  - **Imagem:** upload local, arrastar e soltar, substituição e tratamento de falha de carregamento. A barra do cartão alterna entre cantos arredondados e retos. PNG, WEBP e GIF com transparência mantêm o fundo transparente no quadro, sem fundo branco. A alça circular no canto gira a imagem em qualquer ângulo (com `Shift`, em passos de 15°); o menu de rotação oferece 0°, 90°, 180° e 270°, e as setas no botão de rotação ajustam 1° por vez (ou 15° com `Shift`).
   - **Cor:** bloco de cor com seletor nativo, paleta de sugestões e nome opcional.
   - **Quadro aninhado:** abre outro quadro e mostra a capa (foto/GIF ou prévia gerada) com o nome abaixo. Ao excluir o cartão, o quadro também sai da barra lateral (com **Desfazer**), a menos que outro cartão ainda o referencie.
 - Duplicação e exclusão de cartões, com possibilidade de desfazer a exclusão pela notificação. Com vários cartões selecionados, a exclusão e o desfazer tratam o grupo de uma vez.
@@ -214,6 +214,7 @@ Os testes automatizados cobrem lógica de domínio, não a interface:
 - migração de imagens e capas para o IndexedDB, deduplicação, coleta de referências e limpeza de órfãs;
 - posicionamento livre de cartões;
 - alternância da seleção múltipla com Shift e movimento de vários cartões em um único passo, com limites do quadro;
+- normalização de ângulos e persistência da rotação de imagens;
 - parsing e serialização de rotas;
 - integridade dos dados de demonstração e do espaço vazio.
 
@@ -227,7 +228,7 @@ npm test
 2. Adicione uma nota, edite o texto, selecione apenas uma palavra e troque a fonte pela barra do cartão; confirme que o restante do texto mantém a fonte, arraste, redimensione e recarregue.
 3. Segure `Shift`, clique em dois ou três cartões, arraste um deles e confirme que o grupo se move junto; use as setas, exclua o grupo e teste **Desfazer**.
 4. Crie uma lista, adicione itens, conclua um item, reordene por arraste e pelos botões.
-5. Envie uma imagem PNG/JPG, substitua-a e tente um arquivo `.txt` para ver o erro.
+5. Envie uma imagem PNG/JPG, substitua-a e tente um arquivo `.txt` para ver o erro. Gire a imagem pela alça circular, teste `Shift` para passos de 15°, use o menu de rotação e recarregue para confirmar o ângulo salvo.
 6. Crie um quadro aninhado, adicione uma foto/GIF como capa pelo cartão e abra-o; exclua o quadro pai/aninhado para validar referências.
 7. Adicione um bloco de cor, troque a cor pelo seletor e pela paleta, dê um nome e recarregue.
 8. Pesquise por um cartão em `Ctrl`/`⌘ + K` e abra o resultado.

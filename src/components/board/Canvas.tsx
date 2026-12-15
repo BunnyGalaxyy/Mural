@@ -11,6 +11,7 @@ import {
 import type { Board, Card, CardType } from '../../types';
 import { useApp } from '../../state/store';
 import { clampGroupDelta, type CardOrigin } from '../../utils/selection';
+import { normalizeRotation, projectToCardAxes, snapRotation } from '../../utils/rotation';
 import { Icon } from '../icons';
 import { IconButton } from '../ui/IconButton';
 import { Button } from '../ui/Button';
@@ -45,21 +46,27 @@ interface PreviewPatch {
   y?: number;
   width?: number;
   height?: number | null;
+  rotation?: number;
 }
 
 interface Interaction {
-  kind: 'move' | 'resize';
+  kind: 'move' | 'resize' | 'rotate';
   cardId: string;
   cardIds: string[];
   startClientX: number;
   startClientY: number;
+  centerX: number;
+  centerY: number;
+  startPointerAngle: number;
   origins: Record<string, CardOrigin>;
   originWidth: number;
   originHeight: number;
+  originRotation: number;
   lastDx: number;
   lastDy: number;
   lastWidth: number;
   lastHeight: number;
+  lastRotation: number;
   zoom: number;
 }
 
@@ -97,6 +104,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
   const [previews, setPreviews] = useState<Record<string, PreviewPatch>>({});
   const [draggingIds, setDraggingIds] = useState<string[]>([]);
   const [resizingId, setResizingId] = useState<string | null>(null);
+  const [rotatingId, setRotatingId] = useState<string | null>(null);
   const [panning, setPanning] = useState(false);
   const [hoverFile, setHoverFile] = useState(false);
   const interactionRef = useRef<Interaction | null>(null);
@@ -120,6 +128,19 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
         boardId: board.id,
         cardId: card.id,
         patch: { rounded: card.rounded === false },
+      });
+    },
+    [board.id, dispatch],
+  );
+
+  const setCardRotation = useCallback(
+    (card: Card, rotation: number) => {
+      if (card.type !== 'image') return;
+      dispatch({
+        type: 'card/update',
+        boardId: board.id,
+        cardId: card.id,
+        patch: { rotation: normalizeRotation(rotation) },
       });
     },
     [board.id, dispatch],
@@ -211,7 +232,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
   }, [setZoomAnchored]);
 
   const startInteraction = useCallback(
-    (event: ReactPointerEvent<HTMLElement>, card: Card, kind: 'move' | 'resize') => {
+    (event: ReactPointerEvent<HTMLElement>, card: Card, kind: 'move' | 'resize' | 'rotate') => {
       if (event.button !== 0) return;
       event.preventDefault();
       event.stopPropagation();
@@ -236,19 +257,34 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
 
       const originWidth = card.width;
       const originHeight = card.height ?? heights[card.id] ?? 220;
+      const originRotation = card.type === 'image' ? normalizeRotation(card.rotation ?? 0) : 0;
+      const element = surfaceRef.current?.querySelector<HTMLElement>(
+        `[data-card-id="${card.id}"]`,
+      );
+      const rect = element?.getBoundingClientRect();
+      const centerX = rect ? rect.left + rect.width / 2 : event.clientX;
+      const centerY = rect ? rect.top + rect.height / 2 : event.clientY;
+      const startPointerAngle =
+        (Math.atan2(event.clientY - centerY, event.clientX - centerX) * 180) / Math.PI;
+
       const interaction: Interaction = {
         kind,
         cardId: card.id,
         cardIds: activeIds,
         startClientX: event.clientX,
         startClientY: event.clientY,
+        centerX,
+        centerY,
+        startPointerAngle,
         origins,
         originWidth,
         originHeight,
+        originRotation,
         lastDx: 0,
         lastDy: 0,
         lastWidth: originWidth,
         lastHeight: originHeight,
+        lastRotation: originRotation,
         zoom: zoomRef.current,
       };
       interactionRef.current = interaction;
@@ -258,6 +294,9 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
         setPreviews(
           Object.fromEntries(activeIds.map((id) => [id, { ...origins[id] }])),
         );
+      } else if (kind === 'rotate') {
+        setRotatingId(card.id);
+        setPreviews({ [card.id]: { rotation: originRotation } });
       } else {
         setResizingId(card.id);
         setPreviews({ [card.id]: { width: originWidth, height: card.height } });
@@ -282,9 +321,35 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
               ]),
             ),
           );
+        } else if (active.kind === 'rotate') {
+          const pointerAngle =
+            (Math.atan2(
+              moveEvent.clientY - active.centerY,
+              moveEvent.clientX - active.centerX,
+            ) *
+              180) /
+            Math.PI;
+          let next = normalizeRotation(
+            active.originRotation + pointerAngle - active.startPointerAngle,
+          );
+          if (moveEvent.shiftKey) next = snapRotation(next);
+          if (next === active.lastRotation) return;
+          active.lastRotation = next;
+          setPreviews({ [active.cardId]: { rotation: next } });
         } else {
-          const nextWidth = clamp(Math.round((active.originWidth + dx) / 4) * 4, MIN_WIDTH, MAX_WIDTH);
-          const nextHeight = clamp(Math.round((active.originHeight + dy) / 4) * 4, 120, 900);
+          // Project the pointer delta onto the card's own axes so a rotated
+          // image still grows along its visual edges.
+          const local = projectToCardAxes(dx, dy, active.originRotation);
+          const nextWidth = clamp(
+            Math.round((active.originWidth + local.dx) / 4) * 4,
+            MIN_WIDTH,
+            MAX_WIDTH,
+          );
+          const nextHeight = clamp(
+            Math.round((active.originHeight + local.dy) / 4) * 4,
+            120,
+            900,
+          );
           active.lastWidth = nextWidth;
           active.lastHeight = nextHeight;
           setPreviews({ [active.cardId]: { width: nextWidth, height: nextHeight } });
@@ -302,6 +367,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
         setPreviews({});
         setDraggingIds([]);
         setResizingId(null);
+        setRotatingId(null);
 
         if (!active) return;
         if (active.kind === 'move') {
@@ -317,6 +383,14 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
               x: active.origins[id].x + active.lastDx,
               y: active.origins[id].y + active.lastDy,
             })),
+          });
+        } else if (active.kind === 'rotate') {
+          if (active.lastRotation === active.originRotation) return;
+          dispatch({
+            type: 'card/update',
+            boardId: board.id,
+            cardId: active.cardId,
+            patch: { rotation: active.lastRotation },
           });
         } else {
           dispatch({
@@ -467,12 +541,15 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
                   selected={selected}
                   dragging={draggingIds.includes(card.id)}
                   resizing={resizingId === card.id}
+                  rotating={rotatingId === card.id}
                   onSelect={(additive = false) => onSelectCard(card.id, additive)}
                   onFocusSelect={() => {
                     if (!selected) onSelectCard(card.id);
                   }}
                   onStartMove={(event) => startInteraction(event, displayCard, 'move')}
                   onStartResize={(event) => startInteraction(event, displayCard, 'resize')}
+                  onStartRotate={(event) => startInteraction(event, displayCard, 'rotate')}
+                  onSetRotation={(rotation) => setCardRotation(card, rotation)}
                   onDuplicate={() => onDuplicateCard(card)}
                   onDelete={() => onDeleteCard(card)}
                   onUploadImage={onUploadImage}

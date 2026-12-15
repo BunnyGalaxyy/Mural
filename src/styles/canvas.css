@@ -233,6 +233,12 @@
   z-index: 10;
 }
 
+.canvas-card.is-rotating {
+  border-color: rgba(139, 164, 247, 0.9);
+  box-shadow: 0 0 0 2px rgba(139, 164, 247, 0.18), 0 20px 44px rgba(0, 0, 0, 0.36);
+  z-index: 10;
+}
+
 .canvas-card.auto-textarea,
 .canvas-card textarea {
   font-family: var(--font-ui);
@@ -271,8 +277,14 @@
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
   opacity: 0;
   pointer-events: none;
-  transform: translateY(4px);
+  transform-origin: var(--card-rotation-origin, 50% 0);
+  transform: rotate(var(--card-counter-rotation, 0deg)) translateY(4px);
   transition: opacity 0.12s var(--ease), transform 0.12s var(--ease);
+}
+
+/* While dragging the rotation handle, keep the toolbar locked in place. */
+.canvas-card.is-rotating .card-toolbar {
+  transition: opacity 0.12s var(--ease);
 }
 
 .canvas-card:hover .card-toolbar,
@@ -280,7 +292,7 @@
 .canvas-card:focus-within .card-toolbar {
   opacity: 1;
   pointer-events: auto;
-  transform: translateY(0);
+  transform: rotate(var(--card-counter-rotation, 0deg)) translateY(0);
 }
 
 .card-toolbar__type {
@@ -359,6 +371,47 @@
 .canvas-card:hover .card-resize,
 .canvas-card.is-selected .card-resize {
   opacity: 1;
+}
+
+.card-rotate {
+  position: absolute;
+  left: -6px;
+  bottom: -6px;
+  z-index: 9;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid rgba(139, 164, 247, 0.55);
+  border-radius: 50%;
+  background: #232831;
+  color: #c7d2ff;
+  opacity: 0;
+  cursor: grab;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.38);
+  transition: opacity 0.12s var(--ease), background-color 0.12s var(--ease), transform 0.12s var(--ease);
+}
+
+.canvas-card:hover .card-rotate,
+.canvas-card.is-selected .card-rotate {
+  opacity: 1;
+}
+
+.card-rotate:hover {
+  background: #2d3545;
+  transform: scale(1.08);
+}
+
+.card-rotate:active {
+  cursor: grabbing;
+}
+
+.card-rotate:focus-visible {
+  opacity: 1;
+  outline: 2px solid rgba(139, 164, 247, 0.75);
+  outline-offset: 2px;
 }
 
 .auto-textarea {

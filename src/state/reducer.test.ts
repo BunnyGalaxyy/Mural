@@ -138,6 +138,26 @@ describe('appReducer', () => {
     expect(next).toBe(data);
   });
 
+  it('persists an image rotation through card/update', () => {
+    const data = createSeedData();
+    const board = data.boards.find((item) => item.id === 'board_aurora');
+    if (!board) throw new Error('Quadro de teste inválido');
+    const image = board.cards.find((card) => card.type === 'image');
+    if (!image) throw new Error('Cartão de imagem ausente no seed');
+
+    const next = appReducer(data, {
+      type: 'card/update',
+      boardId: board.id,
+      cardId: image.id,
+      patch: { rotation: 135 },
+    });
+
+    const updated = next.boards
+      .find((item) => item.id === board.id)
+      ?.cards.find((card) => card.id === image.id);
+    expect(updated?.type === 'image' ? updated.rotation : undefined).toBe(135);
+  });
+
   it('moves a board to the root through the sidebar action', () => {
     const data = createSeedData();
     const next = appReducer(data, {

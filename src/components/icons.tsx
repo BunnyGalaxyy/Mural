@@ -55,6 +55,7 @@ export type IconName =
   | 'user'
   | 'corners-rounded'
   | 'corners-square'
+  | 'rotate'
   | 'font';
 
 const icons: Record<IconName, ReactNode> = {
@@ -314,6 +315,13 @@ const icons: Record<IconName, ReactNode> = {
     <>
       <path d="M4.5 19.5v-15h15" />
       <path d="M4.5 15h3M9 19.5v-3" />
+    </>
+  ),
+  rotate: (
+    <>
+      <path d="M19 12a7 7 0 1 1-2-4.9" />
+      <path d="M19 4.5V9h-4.5" />
+      <circle cx="12" cy="12" r="2.1" />
     </>
   ),
   font: (
