@@ -27,6 +27,7 @@ const groups = [
       { keys: ['T'], label: 'Novo título' },
       { keys: ['K'], label: 'Novo link' },
       { keys: ['I'], label: 'Adicionar imagem' },
+      { keys: ['Ctrl', 'V'], mac: ['⌘', 'V'], label: 'Colar imagem copiada' },
       { keys: ['B'], label: 'Novo quadro aninhado' },
       { keys: ['C'], label: 'Novo bloco de cor' },
       { keys: ['F'], label: 'Modo de visualização' },

@@ -11,7 +11,12 @@ import { planNestedBoardRemoval } from '../../utils/boardTree';
 import { useBoardCoverUpload } from '../../hooks/useBoardCoverUpload';
 import { inlineBoardImages, saveImage } from '../../data/imageStore';
 import { nextBoardOrder } from '../../utils/sidebarTree';
-import { copyText, downloadJson, safeFilename } from '../../utils/clipboard';
+import {
+  copyText,
+  downloadJson,
+  imageFilesFromClipboard,
+  safeFilename,
+} from '../../utils/clipboard';
 import { truncate } from '../../utils/text';
 import { clampGroupDelta, nextSelection } from '../../utils/selection';
 import { TopBar } from '../layout/TopBar';
@@ -301,6 +306,36 @@ export function BoardView({
     },
     [handleFile],
   );
+
+  // Ctrl+V / ⌘+V: pastes an image copied from anywhere (screenshot, browser,
+  // file manager) as a new image card, or fills a selected empty image card.
+  useEffect(() => {
+    const onPaste = (event: ClipboardEvent) => {
+      if (document.body.classList.contains('is-modal-open')) return;
+      const target = event.target as HTMLElement | null;
+      const typing =
+        Boolean(target?.isContentEditable) ||
+        (target ? ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) : false);
+      if (typing) return;
+
+      const images = imageFilesFromClipboard(event.clipboardData);
+      const file = images[0];
+      if (!file) return;
+      event.preventDefault();
+
+      const onlySelected = selectedCards.length === 1 ? selectedCards[0] : null;
+      const emptyImage =
+        onlySelected?.type === 'image' && !onlySelected.src ? onlySelected : null;
+      if (emptyImage) {
+        void handleFile(file, { cardId: emptyImage.id });
+        return;
+      }
+      void handleFile(file, { position: findOpenPosition(board.cards, 'image') });
+    };
+
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [board.cards, handleFile, selectedCards]);
 
   const share = async () => {
     const url = `${window.location.origin}${window.location.pathname}#/board/${board.id}`;

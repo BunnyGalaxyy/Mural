@@ -589,7 +589,8 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
               </Button>
             </div>
             <p className="canvas-empty__hint">
-              <kbd>N</kbd> nota · <kbd>L</kbd> lista · <kbd>I</kbd> imagem · <kbd>C</kbd> cor
+              <kbd>N</kbd> nota · <kbd>L</kbd> lista · <kbd>I</kbd> imagem · <kbd>C</kbd> cor ·{' '}
+              <kbd>Ctrl</kbd>+<kbd>V</kbd> colar imagem
             </p>
           </div>
         )}

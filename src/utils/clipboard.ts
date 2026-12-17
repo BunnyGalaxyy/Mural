@@ -1,3 +1,26 @@
+/** Extracts pasted image files from a clipboard payload (files or items). */
+export function imageFilesFromClipboard(
+  data:
+    | {
+        files?: ArrayLike<File> | null;
+        items?: ArrayLike<{
+          kind: string;
+          type: string;
+          getAsFile: () => File | null;
+        }> | null;
+      }
+    | null
+    | undefined,
+): File[] {
+  if (!data) return [];
+  const files = Array.from(data.files ?? []).filter((file) => file.type.startsWith('image/'));
+  if (files.length > 0) return files;
+  return Array.from(data.items ?? [])
+    .filter((item) => item.kind === 'file' && item.type.startsWith('image/'))
+    .map((item) => item.getAsFile())
+    .filter((file): file is File => Boolean(file));
+}
+
 export async function copyText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
