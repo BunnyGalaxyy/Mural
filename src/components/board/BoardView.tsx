@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import type { Board, Card, CardType, ImageCard as ImageCardType } from '../../types';
 import { useApp } from '../../state/store';
+import type { AppAction } from '../../state/reducer';
 import { useToast } from '../../state/toast';
 import { cloneCard, makeCard } from '../../data/cardFactory';
 import { createBoardRecord, duplicateBoardRecord } from '../../data/boardFactory';
@@ -129,8 +130,15 @@ export function BoardView({
         ).values(),
       );
 
-      cards.forEach((card) => dispatch({ type: 'card/delete', boardId: board.id, cardId: card.id }));
-      removedBoards.forEach((item) => dispatch({ type: 'board/delete', boardId: item.id }));
+      const removeActions: AppAction[] = cards.map((card) => ({
+        type: 'card/delete',
+        boardId: board.id,
+        cardId: card.id,
+      }));
+      removedBoards.forEach((item) =>
+        removeActions.push({ type: 'board/delete', boardId: item.id }),
+      );
+      dispatch({ type: 'batch', actions: removeActions });
 
       const removedIds = new Set(cards.map((card) => card.id));
       setSelectedCardIds((current) => current.filter((id) => !removedIds.has(id)));
@@ -152,8 +160,12 @@ export function BoardView({
             action: {
               label: 'Desfazer',
               onClick: () => {
-                removedBoards.forEach((item) => dispatch({ type: 'board/create', board: item }));
-                dispatch({ type: 'card/add', boardId: board.id, card });
+                const restoreActions: AppAction[] = removedBoards.map((item) => ({
+                  type: 'board/create',
+                  board: item,
+                }));
+                restoreActions.push({ type: 'card/add', boardId: board.id, card });
+                dispatch({ type: 'batch', actions: restoreActions });
                 setSelectedCardIds([card.id]);
               },
             },
@@ -167,8 +179,14 @@ export function BoardView({
         action: {
           label: 'Desfazer',
           onClick: () => {
-            removedBoards.forEach((item) => dispatch({ type: 'board/create', board: item }));
-            cards.forEach((card) => dispatch({ type: 'card/add', boardId: board.id, card }));
+            const restoreActions: AppAction[] = removedBoards.map((item) => ({
+              type: 'board/create',
+              board: item,
+            }));
+            cards.forEach((card) =>
+              restoreActions.push({ type: 'card/add', boardId: board.id, card }),
+            );
+            dispatch({ type: 'batch', actions: restoreActions });
             setSelectedCardIds(cards.map((card) => card.id));
           },
         },

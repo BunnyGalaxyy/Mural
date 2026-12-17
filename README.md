@@ -92,6 +92,7 @@ Observações:
   - **Cor:** bloco de cor com seletor nativo, paleta de sugestões e nome opcional.
   - **Quadro aninhado:** abre outro quadro e mostra a capa (foto/GIF ou prévia gerada) com o nome abaixo. Ao excluir o cartão, o quadro também sai da barra lateral (com **Desfazer**), a menos que outro cartão ainda o referencie.
 - Duplicação e exclusão de cartões, com possibilidade de desfazer a exclusão pela notificação. Com vários cartões selecionados, a exclusão e o desfazer tratam o grupo de uma vez.
+- Histórico global de alterações: `Ctrl`/`⌘ + Z` desfaz e `Ctrl`/`⌘ + Shift + Z` (ou `Ctrl + Y`) refaz a última ação em quadros, cartões, pastas e configurações; a pilha guarda as 80 alterações mais recentes. Dentro de campos de texto, `Ctrl`/`⌘ + Z` mantém o desfazer nativo da edição.
 - Posicionamento automático de novos cartões para evitar sobreposição.
 - Modo de visualização em tela cheia.
 - Exportação de quadro em JSON e cópia do link direto.
@@ -127,6 +128,8 @@ Observações:
 | `K` | Novo link |
 | `I` | Adicionar imagem |
 | `Ctrl`/`⌘ + V` | Colar imagem copiada como cartão (ou no cartão de imagem vazio selecionado) |
+| `Ctrl`/`⌘ + Z` | Desfazer a última alteração |
+| `Ctrl`/`⌘ + Shift + Z` ou `Ctrl + Y` | Refazer a alteração desfeita |
 | `B` | Criar quadro aninhado |
 | `C` | Novo bloco de cor |
 | `F` | Modo de visualização |
@@ -172,7 +175,7 @@ src/
 
 `BoardRepository` define `load()`, `save()` e `reset()` assíncronos. A implementação atual é `LocalStorageRepository`; `MemoryRepository` existe para testes e como fallback. Para usar uma API futura, basta implementar a mesma interface e injetar o repositório em `AppProvider` — o restante da aplicação não depende do `localStorage`.
 
-O estado é centralizado em um reducer tipado. O `AppProvider` carrega os dados, faz autosave com debounce de 650 ms e expõe status de salvamento, erro e tentativa novamente.
+O estado é centralizado em um reducer tipado com histórico de desfazer/refazer (`src/state/history.ts`); ações compostas usam `batch` para contar como um único passo. O `AppProvider` carrega os dados, faz autosave com debounce de 650 ms e expõe status de salvamento, erro, tentativa novamente, `undo`/`redo` e `canUndo`/`canRedo`.
 
 #### Imagens no IndexedDB
 
@@ -216,6 +219,7 @@ Os testes automatizados cobrem lógica de domínio, não a interface:
 - posicionamento livre de cartões;
 - alternância da seleção múltipla com Shift e movimento de vários cartões em um único passo, com limites do quadro;
 - normalização de ângulos e persistência da rotação de imagens;
+- histórico de desfazer/refazer, limites da pilha e ações em lote;
 - parsing e serialização de rotas;
 - integridade dos dados de demonstração e do espaço vazio.
 
@@ -227,7 +231,7 @@ npm test
 
 1. Crie um quadro, renomeie-o, altere a cor e recarregue a página.
 2. Adicione uma nota, edite o texto, selecione apenas uma palavra e troque a fonte pela barra do cartão; confirme que o restante do texto mantém a fonte, arraste, redimensione e recarregue.
-3. Segure `Shift`, clique em dois ou três cartões, arraste um deles e confirme que o grupo se move junto; use as setas, exclua o grupo e teste **Desfazer**.
+3. Segure `Shift`, clique em dois ou três cartões, arraste um deles e confirme que o grupo se move junto; use as setas, exclua o grupo e teste **Desfazer** e `Ctrl`/`⌘ + Z`; refaça com `Ctrl`/`⌘ + Shift + Z` ou `Ctrl + Y`.
 4. Crie uma lista, adicione itens, conclua um item, reordene por arraste e pelos botões.
 5. Envie uma imagem PNG/JPG, substitua-a e tente um arquivo `.txt` para ver o erro. Copie uma imagem (print da tela ou imagem do navegador) e pressione `Ctrl`/`⌘ + V` no quadro. Gire a imagem pela alça circular, teste `Shift` para passos de 15°, use o menu de rotação e recarregue para confirmar o ângulo salvo.
 6. Crie um quadro aninhado, adicione uma foto/GIF como capa pelo cartão e abra-o; exclua o quadro pai/aninhado para validar referências.

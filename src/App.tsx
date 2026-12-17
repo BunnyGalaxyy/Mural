@@ -25,7 +25,7 @@ import { nextBoardOrder } from './utils/sidebarTree';
 import type { Board } from './types';
 
 function AppContent() {
-  const { data, dispatch, resetData, needsOnboarding, startWith } = useApp();
+  const { data, dispatch, undo, redo, resetData, needsOnboarding, startWith } = useApp();
   const toast = useToast();
   const { route, navigate } = useHashRoute();
   const isMobile = useMediaQuery('(max-width: 900px)');
@@ -103,6 +103,21 @@ function AppContent() {
       const modifier = event.metaKey || event.ctrlKey;
       const modalOpen = document.body.classList.contains('is-modal-open');
 
+      if (modifier && !event.altKey && !typing && !modalOpen) {
+        const key = event.key.toLowerCase();
+        if (key === 'z') {
+          event.preventDefault();
+          if (event.shiftKey) redo();
+          else undo();
+          return;
+        }
+        if (key === 'y' && !event.shiftKey) {
+          event.preventDefault();
+          redo();
+          return;
+        }
+      }
+
       if (modifier && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         if (searchOpen) setSearchOpen(false);
@@ -124,7 +139,7 @@ function AppContent() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [searchOpen, toggleSidebar]);
+  }, [searchOpen, toggleSidebar, undo, redo]);
 
   const createBoard = (input: NewBoardInput) => {
     const board = createBoardRecord({

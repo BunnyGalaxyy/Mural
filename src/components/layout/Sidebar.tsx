@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { useApp } from '../../state/store';
+import type { AppAction } from '../../state/reducer';
 import { useToast } from '../../state/toast';
 import { makeId } from '../../utils/id';
 import { initials, truncate } from '../../utils/text';
@@ -163,10 +164,15 @@ export function Sidebar({
         action: {
           label: 'Desfazer',
           onClick: () => {
-            dispatch({ type: 'folder/create', folder });
+            const restoreActions: AppAction[] = [{ type: 'folder/create', folder }];
             children.forEach((board) =>
-              dispatch({ type: 'board/update', boardId: board.id, patch: { folderId: folder.id } }),
+              restoreActions.push({
+                type: 'board/update',
+                boardId: board.id,
+                patch: { folderId: folder.id },
+              }),
             );
+            dispatch({ type: 'batch', actions: restoreActions });
           },
         },
       },

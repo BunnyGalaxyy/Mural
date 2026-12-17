@@ -12,7 +12,7 @@ import {
 } from 'react';
 import type { AppData } from '../types';
 import type { AppAction } from './reducer';
-import { appReducer } from './reducer';
+import { appHistoryReducer } from './history';
 import { createSeedData } from '../data/seed';
 import { createEmptyData } from '../data/empty';
 import { repository, type BoardRepository } from '../data/repository';
@@ -26,6 +26,10 @@ interface AppContextValue {
   data: AppData;
   ready: boolean;
   dispatch: Dispatch<AppAction>;
+  canUndo: boolean;
+  canRedo: boolean;
+  undo: () => void;
+  redo: () => void;
   saveStatus: SaveStatus;
   lastSavedAt: string | null;
   saveError: string | null;
@@ -38,13 +42,6 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
-function dataReducer(state: AppData | null, action: AppAction): AppData | null {
-  if (!state) {
-    return action.type === 'data/replace' ? action.data : state;
-  }
-  return appReducer(state, action);
-}
-
 export function AppProvider({
   children,
   repo = repository,
@@ -53,7 +50,10 @@ export function AppProvider({
   repo?: BoardRepository;
 }) {
   const toast = useToast();
-  const [data, dispatch] = useReducer(dataReducer, null);
+  const [history, dispatch] = useReducer(appHistoryReducer, null);
+  const data = history?.present ?? null;
+  const canUndo = (history?.past.length ?? 0) > 0;
+  const canRedo = (history?.future.length ?? 0) > 0;
   const [ready, setReady] = useState(false);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('loading');
@@ -194,6 +194,18 @@ export function AppProvider({
       });
   }, [data, repo, toast]);
 
+  const undo = useCallback(() => {
+    if (!history || history.past.length === 0) return;
+    dispatch({ type: 'history/undo' });
+    toast.notify('Ação desfeita.', { tone: 'info', duration: 1800 });
+  }, [history, toast]);
+
+  const redo = useCallback(() => {
+    if (!history || history.future.length === 0) return;
+    dispatch({ type: 'history/redo' });
+    toast.notify('Ação refeita.', { tone: 'info', duration: 1800 });
+  }, [history, toast]);
+
   const startWith = useCallback(
     async (mode: ResetMode) => {
       const next = mode === 'demo' ? createSeedData() : createEmptyData();
@@ -260,6 +272,10 @@ export function AppProvider({
             data,
             ready,
             dispatch,
+            canUndo,
+            canRedo,
+            undo,
+            redo,
             saveStatus,
             lastSavedAt,
             saveError,
@@ -269,7 +285,21 @@ export function AppProvider({
             startWith,
           }
         : null,
-    [data, ready, saveStatus, lastSavedAt, saveError, retrySave, resetData, needsOnboarding, startWith],
+    [
+      data,
+      ready,
+      canUndo,
+      canRedo,
+      undo,
+      redo,
+      saveStatus,
+      lastSavedAt,
+      saveError,
+      retrySave,
+      resetData,
+      needsOnboarding,
+      startWith,
+    ],
   );
 
   if (!value) {

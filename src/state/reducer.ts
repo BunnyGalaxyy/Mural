@@ -17,6 +17,9 @@ import {
 
 export type AppAction =
   | { type: 'data/replace'; data: AppData }
+  | { type: 'history/undo' }
+  | { type: 'history/redo' }
+  | { type: 'batch'; actions: AppAction[] }
   | { type: 'board/create'; board: Board }
   | { type: 'board/update'; boardId: string; patch: Partial<Board> }
   | { type: 'board/delete'; boardId: string }
@@ -79,6 +82,13 @@ export function appReducer(data: AppData, action: AppAction): AppData {
   switch (action.type) {
     case 'data/replace':
       return action.data;
+
+    case 'history/undo':
+    case 'history/redo':
+      return data;
+
+    case 'batch':
+      return action.actions.reduce<AppData>((current, next) => appReducer(current, next), data);
 
     case 'board/create':
       return {
